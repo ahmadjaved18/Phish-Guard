@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+var/*.db-wal
+var/*.db-shm
+.agents/
+.aws/
+.codex/
+phishguard_outputs.zip

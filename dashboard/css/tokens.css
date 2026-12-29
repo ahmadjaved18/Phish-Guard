@@ -1,0 +1,105 @@
+/* Signal Room design tokens — Obsidian (dark, default) + Paper (light) */
+@import url("../assets/fonts/fonts.css");
+
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg: #0B0E11;
+  --surface: #11151A;
+  --surface-2: #171C22;
+  --surface-3: #1D242C;
+  --line: #232A32;
+  --line-strong: #323C47;
+  --text: #ECE7DC;
+  --muted: #8C959F;
+  --faint: #626C76;
+  --accent: #E8B44C;
+  --accent-ink: #17120A;
+  --accent-soft: rgba(232, 180, 76, 0.12);
+  --danger: #FF5C45;
+  --danger-soft: rgba(255, 92, 69, 0.12);
+  --safe: #4FD1A1;
+  --safe-soft: rgba(79, 209, 161, 0.12);
+  --info: #5AA9FF;
+  --info-soft: rgba(90, 169, 255, 0.12);
+  --overlay: rgba(4, 6, 8, 0.66);
+  --grain-opacity: 0.035;
+  --shadow-float: 0 20px 56px rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #F2EEE4;
+  --surface: #FAF7F0;
+  --surface-2: #EFE9DC;
+  --surface-3: #E6DFD0;
+  --line: #DCD4C4;
+  --line-strong: #C3B9A5;
+  --text: #14181D;
+  --muted: #6B6F76;
+  --faint: #8E9298;
+  --accent: #B77E14;
+  --accent-ink: #FFF9EC;
+  --accent-soft: rgba(183, 126, 20, 0.12);
+  --danger: #D93A22;
+  --danger-soft: rgba(217, 58, 34, 0.1);
+  --safe: #17845F;
+  --safe-soft: rgba(23, 132, 95, 0.1);
+  --info: #1F6FBF;
+  --info-soft: rgba(31, 111, 191, 0.1);
+  --overlay: rgba(24, 20, 12, 0.5);
+  --grain-opacity: 0.022;
+  --shadow-float: 0 20px 56px rgba(48, 36, 14, 0.18);
+  --scrim: rgba(24, 20, 12, 0.48);
+}
+
+:root {
+  /* type */
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+  --fs-2xl: 32px;
+  --fs-display: 46px;
+  --fs-hero: 68px;
+
+  /* space (4px scale) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s7: 28px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+
+  /* shape + motion */
+  --r-xs: 2px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --rail-w: 220px;
+  --rail-w-collapsed: 68px;
+  --topbar-h: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur: 190ms;
+  --dur-slow: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

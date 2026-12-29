@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PhishGuard</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="popup">
+      <header class="pg-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round">
+              <path d="M32 8l18 7.2V31c0 11.8-7.8 20.2-18 25-10.2-4.8-18-13.2-18-25V15.2L32 8z" />
+              <path d="M19 33h7l3.4-9.6 4.6 17.2 3.6-7.6H46" stroke="var(--text)" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div>
+            <div class="brand-name serif">PhishGuard</div>
+            <div class="brand-sub mono">LINK &amp; EMAIL GUARD</div>
+          </div>
+        </div>
+        <div class="head-meta">
+          <button type="button" class="chip mode-chip chip-info" id="mode-chip" title="Active phase — opens dashboard Controls">Phase · —</button>
+          <span class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting…</span></span>
+        </div>
+      </header>
+
+      <div class="banner-slot" id="offline-banner" hidden></div>
+
+      <nav class="tabs" role="tablist" aria-label="Scan type">
+        <button type="button" class="tab is-active" data-tab="link" role="tab" aria-selected="true">01 · Link</button>
+        <button type="button" class="tab" data-tab="email" role="tab" aria-selected="false">02 · Email</button>
+      </nav>
+
+      <main class="body">
+        <section data-pane="link">
+          <form id="link-form" novalidate>
+            <label class="field">
+              <span class="field-label">Link to scan</span>
+              <input class="input mono" id="link-url" type="url" inputmode="url" placeholder="https://example.com/login" spellcheck="false" autocomplete="off" />
+            </label>
+            <div class="row mt-2">
+              <button type="submit" class="btn btn-primary btn-block" id="link-submit">Scan link</button>
+            </div>
+            <div class="field-error mt-2" id="link-error" hidden></div>
+          </form>
+        </section>
+
+        <section data-pane="email" hidden>
+          <form id="email-form" novalidate>
+            <label class="field">
+              <span class="field-label">Subject · optional</span>
+              <input class="input" id="email-subject" type="text" placeholder="e.g. Invoice overdue" maxlength="200" autocomplete="off" />
+            </label>
+            <label class="field mt-2">
+              <span class="field-label">Email text</span>
+              <textarea class="textarea" id="email-text" rows="4" placeholder="Paste the email body — links inside are extracted and scored too…"></textarea>
+            </label>
+            <div class="row mt-2">
+              <button type="submit" class="btn btn-primary btn-block" id="email-submit">Scan email</button>
+            </div>
+            <div class="field-error mt-2" id="email-error" hidden></div>
+          </form>
+        </section>
+
+        <div id="result" class="mt-3"></div>
+
+        <section class="recent mt-3" id="recent-wrap" hidden>
+          <div class="eyebrow mb-2">Recent checks · last 5 · stored locally</div>
+          <ul id="recent-list"></ul>
+        </section>
+      </main>
+
+      <footer class="pg-foot">
+        <button type="button" class="link-btn" id="open-options">Options</button>
+        <a class="link-btn" id="open-dashboard" href="http://127.0.0.1:8000/" target="_blank" rel="noopener">Dashboard ↗</a>
+        <span class="grow"></span>
+        <span class="mono tiny">LOCAL-FIRST</span>
+      </footer>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PhishGuard — link warning</title>
+    <link rel="stylesheet" href="warning.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round">
+              <path d="M32 8l18 7.2V31c0 11.8-7.8 20.2-18 25-10.2-4.8-18-13.2-18-25V15.2L32 8z" />
+              <path d="M19 33h7l3.4-9.6 4.6 17.2 3.6-7.6H46" stroke="var(--text)" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div>
+            <div class="brand-name serif">PhishGuard</div>
+            <div class="brand-sub mono">SIGNAL ROOM · LINK GUARD</div>
+          </div>
+        </div>
+        <div class="top-meta mono" id="top-meta">CHECKING…</div>
+      </header>
+      <main id="main" class="main" aria-live="polite">
+        <div class="loading">
+          <span class="skel" style="height:64px;width:70%"></span>
+          <span class="skel mt-3" style="height:220px"></span>
+        </div>
+      </main>
+      <footer class="foot mono">Checked locally by your own PhishGuard service on 127.0.0.1 — only clicked or scanned content is sent, nothing leaves this machine.</footer>
+    </div>
+    <script type="module" src="warning.js"></script>
+  </body>
+</html>

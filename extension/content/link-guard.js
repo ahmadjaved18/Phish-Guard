@@ -1,0 +1,81 @@
+// Link guard: intercepts plain left-clicks on http(s) links, asks the service worker, then navigates or lets the
+// service worker open the warning / blocked page. Fail-open: any error or timeout navigates normally.
+(() => {
+  const DEFAULTS = { linkGuard: true };
+  let settings = { ...DEFAULTS };
+  let settingsLoaded = false;
+
+  try {
+    chrome.storage.local.get({ pgSettings: DEFAULTS }, (data) => {
+      settings = { ...DEFAULTS, ...(data && data.pgSettings ? data.pgSettings : {}) };
+      settingsLoaded = true;
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.pgSettings) {
+        settings = { ...DEFAULTS, ...(changes.pgSettings.newValue || {}) };
+      }
+    });
+  } catch {
+    /* extension context invalidated — leave guard inert */
+  }
+
+  const FAIL_OPEN_MS = 1800;
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (!settingsLoaded || settings.linkGuard === false) return;
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      if (!anchor) return;
+      if (anchor.hasAttribute('download')) return;
+      const target = (anchor.getAttribute('target') || '').toLowerCase();
+      if (target && target !== '_self') return; // new-tab links are left to the browser
+
+      let url;
+      try {
+        url = new URL(anchor.href, location.href);
+      } catch {
+        return;
+      }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+      const rawHref = anchor.getAttribute('href') || '';
+      if (rawHref.startsWith('#')) return;
+      if (url.href.split('#')[0] === location.href.split('#')[0]) return; // same-page anchor / reload link
+      const href = url.href;
+
+      // Stop the browser's default navigation; page-level handlers still run.
+      event.preventDefault();
+
+      let proceeded = false;
+      const go = () => {
+        if (proceeded) return;
+        proceeded = true;
+        clearTimeout(timer);
+        window.location.href = href;
+      };
+      const timer = setTimeout(go, FAIL_OPEN_MS); // fail-open if the worker never answers
+
+      try {
+        chrome.runtime.sendMessage({ type: 'CHECK_LINK', url: href }, (resp) => {
+          if (proceeded) return;
+          if (chrome.runtime.lastError || !resp || resp.ok === false) {
+            go(); // API down / timeout → navigate normally
+            return;
+          }
+          if (resp.handled) {
+            // The service worker opened the warning / blocked page in a new tab; stay on this page.
+            proceeded = true;
+            clearTimeout(timer);
+            return;
+          }
+          go();
+        });
+      } catch {
+        go();
+      }
+    },
+    true
+  );
+})();

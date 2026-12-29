@@ -1,0 +1,21 @@
+rank,phishing_word,phishing_coef,legit_word,legit_coef
+1,click,5.2129,enron,-6.5216
+2,http,3.9615,urltoken,-5.4294
+3,free,3.6901,wrote,-4.4816
+4,money,3.1447,language,-3.9272
+5,remove,2.9843,thanks,-3.7351
+6,online,2.8082,university,-3.497
+7,email,2.7007,linguistics,-3.075
+8,com,2.5304,attached,-2.9655
+9,life,2.4373,edu,-2.9521
+10,save,2.4327,vince,-2.9069
+11,info,2.2825,num num,-2.8154
+12,best,2.2045,url,-2.5246
+13,offer,2.1623,english,-2.4618
+14,reply,2.0874,louise,-2.3831
+15,removed,2.0612,url urltoken,-2.3587
+16,quality,2.0541,urltoken date,-2.3486
+17,site,2.0234,questions,-2.256
+18,hello,1.9847,languages,-2.1435
+19,viagra,1.9647,research,-2.087
+20,software,1.9479,pm,-2.077

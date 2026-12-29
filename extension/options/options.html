@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PhishGuard — Options</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round">
+              <path d="M32 8l18 7.2V31c0 11.8-7.8 20.2-18 25-10.2-4.8-18-13.2-18-25V15.2L32 8z" />
+              <path d="M19 33h7l3.4-9.6 4.6 17.2 3.6-7.6H46" stroke="var(--text)" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div>
+            <div class="brand-name serif">PhishGuard</div>
+            <div class="brand-sub mono">SIGNAL ROOM · EXTENSION OPTIONS</div>
+          </div>
+        </div>
+        <a class="link-btn" id="open-dashboard" href="http://127.0.0.1:8000/" target="_blank" rel="noopener">Open dashboard ↗</a>
+      </header>
+
+      <main class="main">
+        <section class="hero">
+          <div class="eyebrow">Local-first link &amp; email guard</div>
+          <h1>Guard <em>settings</em>.</h1>
+          <p class="hero-sub">Everything is checked by the PhishGuard service running on this machine. No accounts, no cloud, no telemetry.</p>
+        </section>
+
+        <div class="layout">
+          <div class="col-main">
+            <section class="card">
+              <div class="card-title">Service connection</div>
+              <form id="conn-form" novalidate>
+                <label class="field">
+                  <span class="field-label">API base URL</span>
+                  <input class="input mono" id="api-base" type="url" inputmode="url" placeholder="http://127.0.0.1:8000" spellcheck="false" autocomplete="off" />
+                </label>
+                <p class="hint">Where your local FastAPI service listens. Default <span class="mono">http://127.0.0.1:8000</span>. This build's manifest grants host access to <span class="mono">127.0.0.1:8000</span> and <span class="mono">localhost:8000</span>.</p>
+                <div class="field-error mt-2" id="api-error" hidden></div>
+                <div class="row row-wrap mt-3">
+                  <button type="submit" class="btn btn-primary" id="save-btn">Save settings</button>
+                  <button type="button" class="btn" id="test-btn">Test connection</button>
+                  <span class="save-note" id="save-note" role="status" hidden></span>
+                </div>
+              </form>
+              <div id="test-result" class="test-result" hidden></div>
+            </section>
+
+            <section class="card">
+              <div class="card-title">Link guard</div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="link-guard" />
+                <span>
+                  <span class="opt-title">Check links before opening them</span>
+                  <span class="opt-sub">A plain left-click on a web link is scored first. Same-tab http(s) links only; new-tab links, downloads and modifier clicks are left untouched.</span>
+                </span>
+              </label>
+              <ul class="phases mt-3">
+                <li><span class="chip chip-info">Monitor</span><span>Every score is logged; links open normally.</span></li>
+                <li><span class="chip chip-warn">Warn</span><span>Links at or above the threshold open a warning page first.</span></li>
+                <li><span class="chip chip-danger">Quarantine</span><span>Links in the quarantine band are blocked behind a deliberate reveal.</span></li>
+              </ul>
+              <p class="hint">The active phase is controlled from the dashboard <span class="mono">Controls</span> view. If the service is offline or slow (1.5 s), the guard fails open and browsing continues.</p>
+              <div class="field-error mt-2" id="guard-error" hidden></div>
+            </section>
+          </div>
+
+          <aside class="col-side">
+            <section class="card">
+              <div class="card-title">Privacy</div>
+              <p class="privacy">Only clicked or scanned URLs and pasted email text are sent to your local PhishGuard service on this machine. Nothing leaves your computer, and no browsing history is collected.</p>
+              <ul class="facts mt-3">
+                <li><span class="dot dot-safe"></span><span>API calls run in the background service worker only.</span></li>
+                <li><span class="dot dot-safe"></span><span>Popup "Recent checks" (last 5) and these settings live in <span class="mono">chrome.storage.local</span>.</span></li>
+                <li><span class="dot dot-safe"></span><span>No feedback trains a model; reports wait for admin review in the dashboard.</span></li>
+              </ul>
+            </section>
+            <section class="card">
+              <div class="card-title">Not running the service?</div>
+              <p class="privacy">Start it from the project folder, then press <strong>Test connection</strong>.</p>
+              <pre class="cmd mono">.venv\Scripts\python.exe -m uvicorn service.main:app --host 127.0.0.1 --port 8000</pre>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="foot mono">PHISHGUARD · LOCAL-FIRST PHISHING PROTECTION · <span id="version">v1.0.0</span></footer>
+    </div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

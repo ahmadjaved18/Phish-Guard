@@ -1,0 +1,9 @@
+Fonts in this folder are self-hosted (latin subset, .woff2) and licensed under the
+SIL Open Font License 1.1 (OFL-1.1):
+
+- Instrument Serif (regular, italic) — https://fonts.google.com/specimen/Instrument+Serif
+- Instrument Sans (variable, 400-700)   — https://fonts.google.com/specimen/Instrument+Sans
+- JetBrains Mono (variable, 400-700)    — https://fonts.google.com/specimen/JetBrains+Mono
+
+Files were downloaded from fonts.gstatic.com via the Google Fonts CSS API.
+No CDN requests are made at runtime.
