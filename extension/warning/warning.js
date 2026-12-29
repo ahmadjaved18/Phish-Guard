@@ -121,7 +121,7 @@ function renderWarn(payload) {
   const band = riskBand(res.risk, th, q);
   const tone = 'tone-warn';
   setTitle('Warning — link looks unsafe');
-  topMeta.textContent = `PHASE ${(MODE_LABELS[res.mode] || res.mode || '').toUpperCase()} · EVENT #${res.event_id} · RISK ${res.score_pct}%`;
+  topMeta.textContent = `Phase: ${MODE_LABELS[res.mode] || res.mode || ''} · Event #${res.event_id} · Risk ${res.score_pct}%`;
   mainEl.innerHTML = `
     <section class="hero">
       <div class="hero-kicker"><span class="chip chip-warn">Warning</span>${chipsHTML(res, th, q)}${payload.cached ? '<span class="chip">cached verdict</span>' : ''}</div>
@@ -156,7 +156,7 @@ function renderBlocked(payload) {
   const q = Number(res.quarantine_threshold ?? 0.75);
   const band = riskBand(res.risk, th, q);
   setTitle('Blocked — link quarantined');
-  topMeta.textContent = `PHASE ${(MODE_LABELS[res.mode] || res.mode || '').toUpperCase()} · EVENT #${res.event_id} · RISK ${res.score_pct}%`;
+  topMeta.textContent = `Phase: ${MODE_LABELS[res.mode] || res.mode || ''} · Event #${res.event_id} · Risk ${res.score_pct}%`;
   let host = '';
   try {
     host = new URL(payload.url).hostname;
@@ -216,7 +216,7 @@ function renderResult(payload) {
   const th = Number(res.threshold ?? 0.5);
   const q = Number(res.quarantine_threshold ?? 0.75);
   setTitle('Scan result');
-  topMeta.textContent = `PHASE ${(MODE_LABELS[res.mode] || res.mode || '').toUpperCase()} · EVENT #${res.event_id} · RISK ${res.score_pct}%`;
+  topMeta.textContent = `Phase: ${MODE_LABELS[res.mode] || res.mode || ''} · Event #${res.event_id} · Risk ${res.score_pct}%`;
 
   if (payload.kind === 'url') {
     mainEl.innerHTML = `

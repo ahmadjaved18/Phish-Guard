@@ -126,15 +126,15 @@ export async function quarantineView(root, ctx) {
       return emptyState({
         icon: 'shield',
         title: 'Queue is clear',
-        text: 'No emails are waiting for review. Emails reach this queue when the active phase is <strong>Quarantine</strong> and the score is at or above the quarantine threshold — switch phase in Controls, or run <span class="mono">scripts/seed_demo.py</span>.',
-        actions: '<a class="btn btn-sm" href="#/scan">Open Scan</a><a class="btn btn-sm" href="#/settings">Open Controls</a>',
+        text: 'No emails are waiting for review. Emails reach this queue when the active phase is <strong>Quarantine</strong> and the score is at or above the quarantine threshold — switch phase in Settings.',
+        actions: '<a class="btn btn-sm" href="#/scan">Open Scan</a><a class="btn btn-sm" href="#/settings">Open Settings</a>',
       });
     }
     if (state.status === '') {
       return emptyState({
         icon: 'inbox',
         title: 'No events yet',
-        text: 'Events appear here as soon as links or emails are scored by the extension, the dashboard or <span class="mono">scripts/seed_demo.py</span>.',
+        text: 'Events appear here as soon as links or emails are scored by the extension or the dashboard.',
         actions: '<a class="btn btn-primary btn-sm" href="#/scan">Open Scan</a>',
       });
     }
@@ -147,7 +147,7 @@ export async function quarantineView(root, ctx) {
   function columns() {
     return [
       { key: 'id', label: '#', render: (e) => `<span class="row gap-2"><span class="cell-id">${e.id}</span>${kindGlyph(e.kind)}</span>` },
-      { key: 'ts', label: 'Time', sortable: true, sortKey: 'ts', render: (e) => `<span class="mono xs" title="${esc(fmtDateTime(e.ts))}">${esc(relTime(e.ts))}</span>` },
+      { key: 'ts', label: 'Time', sortable: true, sortKey: 'ts', render: (e) => `<span class="mono xs nowrap" title="${esc(fmtDateTime(e.ts))}">${esc(relTime(e.ts))}</span>` },
       { key: 'source', label: 'Source', render: (e) => sourceCell(e.source) },
       {
         key: 'subject',

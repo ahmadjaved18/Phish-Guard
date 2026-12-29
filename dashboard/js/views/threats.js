@@ -108,7 +108,7 @@ export async function threatsView(root) {
       hosts.timeline.innerHTML = emptyState({
         icon: 'radar',
         title: `No events in the last ${days} days`,
-        text: 'Run <span class="mono">scripts/seed_demo.py</span> or scan with the extension to populate the trends.',
+        text: 'Scan something with the dashboard or the extension to see trends here.',
       });
     } else {
       hosts.timeline.replaceChildren(

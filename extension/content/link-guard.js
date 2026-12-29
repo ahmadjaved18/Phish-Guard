@@ -80,4 +80,25 @@
     },
     false
   );
+
+  // Page check (popup): list the links that leave this site, then outline the ones that were flagged.
+  const outgoing = () =>
+    [...document.querySelectorAll('a[href]')].filter((a) => /^https?:$/.test(a.protocol) && a.origin !== location.origin);
+  try {
+    chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+      if (msg && msg.type === 'COLLECT_LINKS') reply({ urls: [...new Set(outgoing().map((a) => a.href))] });
+      if (msg && msg.type === 'MARK_LINKS') {
+        const flagged = new Map(msg.flagged.map((f) => [f.url, f.reason]));
+        for (const a of outgoing()) {
+          if (!flagged.has(a.href)) continue;
+          a.style.outline = '3px solid #ff5c45';
+          a.style.outlineOffset = '2px';
+          a.title = `PhishGuard: ${flagged.get(a.href)}`;
+        }
+        reply({ ok: true });
+      }
+    });
+  } catch {
+    /* extension context invalidated */
+  }
 })();

@@ -37,8 +37,8 @@
   --line: #232a32;
   --line-strong: #323c47;
   --text: #ece7dc;
-  --muted: #8c959f;
-  --faint: #626c76;
+  --muted: #a3acb6;
+  --faint: #808a95;
   --accent: #e8b44c;
   --accent-ink: #17120a;
   --accent-soft: rgba(232, 180, 76, 0.12);
@@ -122,11 +122,9 @@ ul {
   font-variant-numeric: tabular-nums;
 }
 .eyebrow {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .muted {
@@ -136,7 +134,7 @@ ul {
   color: var(--faint);
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .c-safe {
   color: var(--safe);
@@ -193,7 +191,7 @@ ul {
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
   transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
@@ -252,7 +250,7 @@ ul {
 .btn-sm {
   height: 27px;
   padding: 0 9px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   gap: 5px;
 }
 .btn-lg {
@@ -272,11 +270,9 @@ ul {
   padding: 2px 7px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   line-height: 1.5;
   white-space: nowrap;
   color: var(--muted);
@@ -327,7 +323,7 @@ ul {
 }
 kbd {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -343,11 +339,9 @@ kbd {
   min-width: 0;
 }
 .field-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .input,
@@ -358,7 +352,7 @@ kbd {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13.5px;
   padding: 7px 9px;
   transition: border-color 140ms var(--ease);
 }
@@ -368,7 +362,7 @@ kbd {
 .input.mono,
 .textarea.mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .textarea {
   resize: vertical;
@@ -388,7 +382,7 @@ kbd {
   border-color: var(--danger);
 }
 .field-error {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--danger);
 }
 .checkbox-row {
@@ -441,7 +435,7 @@ kbd {
 }
 .gauge-unit {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .gauge.band-safe .gauge-val {
@@ -456,10 +450,8 @@ kbd {
 .gauge-caption {
   text-align: center;
   margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 11px;
   color: var(--muted);
 }
 .gauge-sm {
@@ -469,7 +461,7 @@ kbd {
   font-size: 24px;
 }
 .gauge-sm .gauge-unit {
-  font-size: 9px;
+  font-size: 11px;
 }
 .gauge-lg {
   width: 264px;
@@ -482,7 +474,7 @@ kbd {
 }
 .gauge-tick-label {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 11px;
   fill: var(--muted);
 }
 .gauge-needle {
@@ -505,7 +497,7 @@ kbd {
 .reasons li {
   position: relative;
   padding-left: 13px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -520,7 +512,7 @@ kbd {
 }
 .formula {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--muted);
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -541,25 +533,21 @@ kbd {
   margin-bottom: 5px;
 }
 .contrib-title {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .contrib-note {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--faint);
 }
 .contrib-axis-labels {
   display: grid;
   grid-template-columns: minmax(84px, 0.95fr) minmax(100px, 1.4fr) 56px;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 11px;
   color: var(--faint);
   margin-bottom: 2px;
 }
@@ -582,14 +570,14 @@ kbd {
 }
 .contrib-token {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .contrib-raw {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -628,13 +616,13 @@ kbd {
 }
 .contrib-val {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11.5px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .contrib-empty {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--muted);
   padding: 6px 0;
 }
@@ -648,7 +636,7 @@ kbd {
   background: var(--danger-soft);
   border-radius: var(--r-sm);
   padding: 8px 10px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 .offline-note .dot {

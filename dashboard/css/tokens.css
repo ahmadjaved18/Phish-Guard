@@ -11,8 +11,8 @@
   --line: #232A32;
   --line-strong: #323C47;
   --text: #ECE7DC;
-  --muted: #8C959F;
-  --faint: #626C76;
+  --muted: #A3ACB6;
+  --faint: #808A95;
   --accent: #E8B44C;
   --accent-ink: #17120A;
   --accent-soft: rgba(232, 180, 76, 0.12);
@@ -37,14 +37,14 @@
   --line: #DCD4C4;
   --line-strong: #C3B9A5;
   --text: #14181D;
-  --muted: #6B6F76;
-  --faint: #8E9298;
-  --accent: #B77E14;
+  --muted: #54585F;
+  --faint: #6A6E75;
+  --accent: #8F5F08;
   --accent-ink: #FFF9EC;
-  --accent-soft: rgba(183, 126, 20, 0.12);
-  --danger: #D93A22;
+  --accent-soft: rgba(143, 95, 8, 0.12);
+  --danger: #BC2C16;
   --danger-soft: rgba(217, 58, 34, 0.1);
-  --safe: #17845F;
+  --safe: #11704F;
   --safe-soft: rgba(23, 132, 95, 0.1);
   --info: #1F6FBF;
   --info-soft: rgba(31, 111, 191, 0.1);
@@ -60,11 +60,11 @@
   --font-sans: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
-  --fs-2xs: 10px;
-  --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-base: 13.5px;
-  --fs-md: 15px;
+  --fs-2xs: 11.5px;
+  --fs-xs: 12.5px;
+  --fs-sm: 13.5px;
+  --fs-base: 14.5px;
+  --fs-md: 16px;
   --fs-lg: 18px;
   --fs-xl: 24px;
   --fs-2xl: 32px;
@@ -84,10 +84,10 @@
   --s12: 48px;
 
   /* shape + motion */
-  --r-xs: 2px;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --rail-w: 220px;
+  --r-xs: 5px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --rail-w: 232px;
   --rail-w-collapsed: 68px;
   --topbar-h: 64px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

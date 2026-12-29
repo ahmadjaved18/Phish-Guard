@@ -40,7 +40,7 @@ export function lineChart({
   const step = Math.max(1, Math.ceil(n / 8));
   const labelIdx = new Set();
   for (let i = 0; i < n; i += step) labelIdx.add(i);
-  if (n > 0 && n - 1 - Math.max(...labelIdx) >= Math.ceil(step / 2)) labelIdx.add(n - 1);
+  if (n > 0 && n - 1 - Math.max(...labelIdx) >= step) labelIdx.add(n - 1);
   const xLabels = labels
     .map((lab, i) => (labelIdx.has(i) ? `<text class="chart-axis-label" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(lab)}</text>` : ''))
     .join('');

@@ -1,12 +1,15 @@
-// 06 Scan — Playground: URL + email live scoring panels with example chips and verdict cards.
+// Scan: a link, pasted email text, a saved email file, or a QR code. The verdict sits beside the form.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import { esc } from '../core/dom.js';
+import { replaceQuery } from '../core/router.js';
 import { icon } from '../core/icons.js';
 import {
   ACTION_HINTS, actionLabel, chipClassForAction, featureLabel, fx, pct, riskBand, riskFormula, signed, truncateMiddle, SUGGESTED_LABELS,
 } from '../core/format.js';
 import { riskGauge } from '../components/riskGauge.js';
+import { dropzoneHTML, mountDropzone } from '../components/dropzone.js';
+import { linkFromQr, readQrCamera, readQrImage } from '../core/qr.js';
 import { contribGroup, featureItems, textSignalItems } from '../components/contributions.js';
 
 const URL_EXAMPLES = [
@@ -28,56 +31,82 @@ const EMAIL_EXAMPLES = [
   },
 ];
 
+const FILE_EXAMPLES = [
+  { label: 'fake PayPal email', path: 'assets/samples/fake-paypal.eml' },
+  { label: 'library notice', path: 'assets/samples/library-notice.eml' },
+];
+const QR_EXAMPLE = 'assets/samples/fake-parking-qr.png';
+
+const TABS = [
+  { id: 'link', label: 'Link', icon: 'link' },
+  { id: 'email', label: 'Email text', icon: 'mail' },
+  { id: 'file', label: 'Email file', icon: 'file' },
+  { id: 'qr', label: 'QR code', icon: 'qr' },
+];
+
+const chips = (list, attr) => list.map((ex, i) => `<button type="button" class="example-chip" ${attr}="${i}">${esc(ex.label)}</button>`).join('');
+
 export async function scanView(root, ctx) {
   root.innerHTML = `
-    <div class="grid-main-even">
-      <section class="card" aria-label="Scan a URL">
-        <div class="card-head">
-          <span class="card-title">URL scan</span>
-          <span class="card-note">URL model plus brand and well-known-site rules</span>
-        </div>
-        <form class="scan-form" data-url-form novalidate>
-          <label class="field">
-            <span class="field-label">URL</span>
-            <input class="input mono" data-url-input type="url" inputmode="url" placeholder="https://example.com/login" autocomplete="off" spellcheck="false"/>
-          </label>
-          <div class="row row-wrap">
-            <button class="btn btn-primary" type="submit" data-url-submit>${icon('zap', 14)} Scan URL</button>
-            <span class="field-error" data-url-error hidden></span>
-          </div>
-        </form>
-        <div class="example-chips mt-3">
-          <span class="eyebrow">Try</span>
-          ${URL_EXAMPLES.map((ex, i) => `<button type="button" class="example-chip" data-url-example="${i}">${esc(ex.label)}</button>`).join('')}
-        </div>
-      </section>
-
-      <section class="card" aria-label="Scan an email">
-        <div class="card-head">
-          <span class="card-title">Email scan</span>
-          <span class="card-note">TF-IDF + LR text model fused with link model (w = 0.80)</span>
-        </div>
-        <form class="scan-form" data-email-form novalidate>
-          <label class="field">
-            <span class="field-label">Subject <span class="faint">· optional, scored with the text</span></span>
-            <input class="input" data-email-subject type="text" placeholder="e.g. Invoice overdue" maxlength="200" autocomplete="off"/>
-          </label>
-          <label class="field">
-            <span class="field-label">Email text</span>
-            <textarea class="textarea" data-email-text rows="5" placeholder="Paste the email body — links inside are extracted and scored too…"></textarea>
-          </label>
-          <div class="row row-wrap">
-            <button class="btn btn-primary" type="submit" data-email-submit>${icon('zap', 14)} Scan email</button>
-            <span class="field-error" data-email-error hidden></span>
-          </div>
-        </form>
-        <div class="example-chips mt-3">
-          <span class="eyebrow">Try</span>
-          ${EMAIL_EXAMPLES.map((ex, i) => `<button type="button" class="example-chip" data-email-example="${i}">${esc(ex.label)}</button>`).join('')}
-        </div>
-      </section>
+    <div class="tabbar" role="tablist" aria-label="What to scan">
+      ${TABS.map((x) => `<button type="button" role="tab" id="tab-${x.id}" aria-controls="pane-${x.id}" data-tab="${x.id}">${icon(x.icon, 17)}<span>${x.label}</span></button>`).join('')}
     </div>
-    <div data-scan-result></div>`;
+    <div class="grid-main-even">
+      <div>
+        <section class="card" role="tabpanel" id="pane-link" aria-labelledby="tab-link" data-tabpane="link">
+          <form class="scan-form" data-url-form novalidate>
+            <label class="field">
+              <span class="field-label">Link to check</span>
+              <input class="input mono lab-input" data-url-input type="url" inputmode="url" placeholder="https://example.com/login" autocomplete="off" spellcheck="false"/>
+            </label>
+            <div class="row row-wrap">
+              <button class="btn btn-primary" type="submit" data-url-submit>${icon('zap', 14)} Scan link</button>
+              <span class="field-error" data-url-error role="alert" hidden></span>
+            </div>
+          </form>
+          <div class="example-chips mt-4"><span class="eyebrow">Try</span>${chips(URL_EXAMPLES, 'data-url-example')}</div>
+          <p class="card-hint mt-3">The link is judged by its address alone. PhishGuard does not open it.</p>
+        </section>
+
+        <section class="card" role="tabpanel" id="pane-email" aria-labelledby="tab-email" data-tabpane="email" hidden>
+          <form class="scan-form" data-email-form novalidate>
+            <label class="field">
+              <span class="field-label">Subject <span class="faint">(optional)</span></span>
+              <input class="input" data-email-subject type="text" placeholder="e.g. Invoice overdue" maxlength="200" autocomplete="off"/>
+            </label>
+            <label class="field">
+              <span class="field-label">Email text</span>
+              <textarea class="textarea" data-email-text rows="9" placeholder="Paste the email here. Links in it are checked too."></textarea>
+            </label>
+            <div class="row row-wrap">
+              <button class="btn btn-primary" type="submit" data-email-submit>${icon('zap', 14)} Scan email</button>
+              <span class="field-error" data-email-error role="alert" hidden></span>
+            </div>
+          </form>
+          <div class="example-chips mt-4"><span class="eyebrow">Try</span>${chips(EMAIL_EXAMPLES, 'data-email-example')}</div>
+        </section>
+
+        <section class="card" role="tabpanel" id="pane-file" aria-labelledby="tab-file" data-tabpane="file" hidden>
+          ${dropzoneHTML({ name: 'eml', iconName: 'mail', title: 'Drop an email file here, or click to choose', note: '.eml, up to 10 MB', accept: '.eml,message/rfc822' })}
+          <span class="field-error mt-2" data-eml-error role="alert" hidden></span>
+          <div class="example-chips mt-4"><span class="eyebrow">Try</span>${chips(FILE_EXAMPLES, 'data-eml-example')}</div>
+          <p class="card-hint mt-3">Checks the sender, reply address, hidden links and attachments as well as the wording. In Gmail, open the email, choose the three dots, then <strong>Download message</strong>. The file is not saved.</p>
+        </section>
+
+        <section class="card" role="tabpanel" id="pane-qr" aria-labelledby="tab-qr" data-tabpane="qr" hidden>
+          ${dropzoneHTML({ name: 'qr', iconName: 'qr', title: 'Drop a picture of a QR code, or click to choose', note: 'You can also paste a screenshot with Ctrl+V', accept: 'image/*' })}
+          <video class="qr-video mt-3" data-video muted playsinline hidden></video>
+          <div class="row row-wrap mt-3">
+            <button type="button" class="btn" data-camera>${icon('camera', 15)} <span>Use the camera</span></button>
+            <button type="button" class="example-chip" data-qr-example>try a fake parking code</button>
+          </div>
+          <span class="field-error mt-2" data-qr-error role="alert" hidden></span>
+          <div class="qr-found mt-3" data-qr-found hidden></div>
+          <p class="card-hint mt-3">The picture stays in this browser. Only the link inside the code is scored.</p>
+        </section>
+      </div>
+      <div data-scan-result aria-live="polite"></div>
+    </div>`;
 
   const resultHost = root.querySelector('[data-scan-result]');
   const settings = store.get('settings') || (await api.get('/api/settings'));
@@ -104,8 +133,8 @@ export async function scanView(root, ctx) {
   async function scanUrl(rawUrl) {
     const url = String(rawUrl || '').trim();
     resetError(urlError, urlInput);
-    if (!url) return showError(urlError, urlInput, 'Enter a URL to scan.');
-    if (!/^https?:\/\/\S+$/i.test(url)) return showError(urlError, urlInput, 'URL must start with http:// or https://');
+    if (!url) return showError(urlError, urlInput, 'Enter a link to scan.');
+    if (!/^https?:\/\/\S+$/i.test(url)) return showError(urlError, urlInput, 'Start the link with http:// or https://');
     urlSubmit.disabled = true;
     urlSubmit.textContent = 'Scoring…';
     resultHost.innerHTML = '<section class="card"><span class="skel skel-card" style="height:220px"></span></section>';
@@ -117,7 +146,7 @@ export async function scanView(root, ctx) {
       showError(urlError, urlInput, err.message || 'Scan failed.');
     } finally {
       urlSubmit.disabled = false;
-      urlSubmit.innerHTML = `${icon('zap', 14)} Scan URL`;
+      urlSubmit.innerHTML = `${icon('zap', 14)} Scan link`;
     }
   }
 
@@ -175,9 +204,120 @@ export async function scanView(root, ctx) {
     })
   );
 
-  // ---------- deep links (#/scan?url=... or #/scan?text=...) ----------
+  // ---------- email file ----------
+  const emlError = root.querySelector('[data-eml-error]');
+  async function scanFile(file) {
+    resetError(emlError);
+    resultHost.innerHTML = '<section class="card"><span class="skel skel-card" style="height:220px"></span></section>';
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error('The file is larger than 10 MB.');
+      renderFileResult(resultHost, await api.upload('/api/lab/email-file', file, 'message/rfc822'), settings);
+    } catch (err) {
+      paintPlaceholder(resultHost);
+      showError(emlError, null, err.message || 'The file could not be read.');
+    }
+  }
+  mountDropzone(root, 'eml', scanFile);
+  root.querySelectorAll('[data-eml-example]').forEach((btn) =>
+    btn.addEventListener('click', async () => scanFile(await (await fetch(FILE_EXAMPLES[btn.dataset.emlExample].path)).blob()))
+  );
+
+  // ---------- QR code ----------
+  const qrError = root.querySelector('[data-qr-error]');
+  const qrFound = root.querySelector('[data-qr-found]');
+  const video = root.querySelector('[data-video]');
+  const cameraBtn = root.querySelector('[data-camera]');
+  let stopCamera = null;
+  let cameraRun = 0;
+
+  function endCamera() {
+    cameraRun += 1; // a camera that is still starting must not switch on later
+    stopCamera?.();
+    stopCamera = null;
+    video.hidden = true;
+    cameraBtn.querySelector('span').textContent = 'Use the camera';
+  }
+  function useQrText(text) {
+    endCamera();
+    const link = linkFromQr(text);
+    qrFound.hidden = false;
+    qrFound.innerHTML = `<div class="eyebrow">This code ${link ? 'opens' : 'contains'}</div><div class="mono wrap-any">${esc(text.slice(0, 600))}</div>`;
+    if (link) scanUrl(link);
+    else {
+      paintPlaceholder(resultHost);
+      showError(qrError, null, 'This code holds text, not a web link, so there is nothing to score.');
+    }
+  }
+  async function scanPicture(blob) {
+    endCamera();
+    resetError(qrError);
+    qrFound.hidden = true;
+    try {
+      const text = await readQrImage(blob);
+      if (text) useQrText(text);
+      else showError(qrError, null, 'No QR code found. Try a sharper picture with the whole code in view.');
+    } catch {
+      showError(qrError, null, 'That file could not be opened as a picture.');
+    }
+  }
+  mountDropzone(root, 'qr', scanPicture);
+  root.querySelector('[data-qr-example]').addEventListener('click', async () => scanPicture(await (await fetch(QR_EXAMPLE)).blob()));
+  cameraBtn.addEventListener('click', async () => {
+    if (!video.hidden) return endCamera();
+    resetError(qrError);
+    qrFound.hidden = true;
+    video.hidden = false;
+    cameraBtn.querySelector('span').textContent = 'Stop the camera';
+    const run = ++cameraRun;
+    try {
+      const stop = await readQrCamera(video, useQrText);
+      if (run === cameraRun) stopCamera = stop;
+      else stop();
+    } catch {
+      if (run !== cameraRun) return;
+      endCamera();
+      showError(qrError, null, 'The camera is not available. Allow camera access, or use a picture instead.');
+    }
+  });
+  const onPaste = (e) => {
+    if (root.querySelector('[data-tabpane="qr"]').hidden) return;
+    const picture = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+    if (picture) scanPicture(picture);
+  };
+  document.addEventListener('paste', onPaste);
+
+  // ---------- tabs ----------
+  function showTab(id) {
+    root.querySelectorAll('[data-tab]').forEach((b) => {
+      const on = b.dataset.tab === id;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    root.querySelectorAll('[data-tabpane]').forEach((p) => (p.hidden = p.dataset.tabpane !== id));
+    if (id !== 'qr') endCamera();
+  }
+  const tabbar = root.querySelector('.tabbar');
+  tabbar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    showTab(btn.dataset.tab);
+    paintPlaceholder(resultHost);
+    replaceQuery({ tab: btn.dataset.tab });
+  });
+  tabbar.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const all = [...tabbar.children];
+    const to = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+    to.focus();
+    to.click();
+  });
+
+  // ---------- deep links (#/scan?url=..., ?text=... or ?tab=...) ----------
   const qUrl = ctx.query.get('url');
   const qText = ctx.query.get('text');
+  const qTab = ctx.query.get('tab');
+  showTab(qText ? 'email' : !qUrl && TABS.some((x) => x.id === qTab) ? qTab : 'link');
   if (qUrl) {
     urlInput.value = qUrl;
     scanUrl(qUrl);
@@ -187,12 +327,16 @@ export async function scanView(root, ctx) {
     emailText.value = qText;
     scanEmail(qText, qSubject);
   }
+  return () => {
+    endCamera();
+    document.removeEventListener('paste', onPaste);
+  };
 }
 
 function paintPlaceholder(host) {
   host.innerHTML = `<div class="scan-placeholder">
-    <div class="serif">Run a scan to see the verdict</div>
-    <div class="small">Every score is logged as an event and explained with real model contributions — nothing here is decorative.</div>
+    <div class="serif">The verdict appears here</div>
+    <div class="small">You will see a risk score, the reasons behind it, and what to do next.</div>
   </div>`;
 }
 
@@ -204,6 +348,46 @@ function paintFailure(host, err, retry) {
     <div class="mt-2"><button type="button" class="btn btn-sm" data-retry>${icon('refresh', 12)} Retry</button></div>
   </div>`;
   host.querySelector('[data-retry]')?.addEventListener('click', retry);
+}
+
+const ADVICE = {
+  url: ['Do not open it. If it claims to be from a company you use, type that company’s address yourself or open its app.', 'A low score is not proof. Do not enter a password on a page you reached from an unexpected message.'],
+  email: ['Do not click its links, open its attachments or reply. Contact the sender another way if you need to check.', 'A low score is not proof. If the email asks for money or a password, check with the sender another way.'],
+};
+const adviceHTML = (type, flagged) => `<div class="advice ${flagged ? 'is-danger' : ''}">${icon(flagged ? 'alert' : 'info', 17)}<span><strong>What to do.</strong> ${ADVICE[type][flagged ? 0 : 1]}</span></div>`;
+
+const FINDING_ICONS = { danger: ['alert', 'c-danger'], warn: ['alert', 'c-warn'], info: ['info', 'c-muted'], ok: ['check', 'c-safe'] };
+
+function renderFileResult(host, res, settings) {
+  const threshold = Number(res.threshold ?? settings.threshold);
+  const q = Number(res.quarantine_threshold ?? settings.quarantine_threshold);
+  const worst = res.findings[0]?.level;
+  const [headline, tone] = res.model_flagged
+    ? ['This email looks like phishing', 'c-danger']
+    : worst === 'danger'
+      ? ['Ordinary wording, but clear warning signs', 'c-danger']
+      : worst === 'warn'
+        ? ['Probably fine, but check the points below', 'c-warn']
+        : ['No strong phishing signals', 'c-safe'];
+  const card = verdictCard(
+    `<div class="verdict-headline ${tone}">${headline}</div>
+     <dl class="mail-meta"><dt>From</dt><dd>${esc([res.from_name, res.from_address && `<${res.from_address}>`].filter(Boolean).join(' ') || 'not given')}</dd>
+       ${res.reply_to ? `<dt>Reply to</dt><dd>${esc(res.reply_to)}</dd>` : ''}<dt>Subject</dt><dd>${esc(res.subject || 'none')}</dd></dl>`,
+    riskGauge({ risk: res.risk, threshold, q, size: 'lg', caption: 'wording and links' })
+  );
+  card.querySelector('[data-scan-contribs]').innerHTML = `
+    ${adviceHTML('email', res.flagged)}
+    <ul class="findings">${res.findings
+      .map((f) => {
+        const [name, cls] = FINDING_ICONS[f.level];
+        return `<li><span class="${cls}">${icon(name, 18)}</span><div><strong>${esc(f.title)}</strong><p>${esc(f.detail)}</p></div></li>`;
+      })
+      .join('')}</ul>
+    <details class="more"><summary>How the wording and links were scored</summary>
+      <div class="formula mt-3">${esc(riskFormula(res, 'email'))}</div>
+      ${contribGroup({ title: 'Words that pushed the score', items: textSignalItems(res.text_signals), empty: 'No known words in this email.' })}
+      ${linksBreakdown(res.links || [])}</details>`;
+  host.replaceChildren(card);
 }
 
 function headerHTML(res, type, settings) {
@@ -227,8 +411,9 @@ function headerHTML(res, type, settings) {
     infoHTML: `
       <div class="row row-wrap">${chips}</div>
       <div class="verdict-headline ${band === 'danger' ? 'c-danger' : band === 'warn' ? 'c-warn' : 'c-safe'}">${esc(headline)}</div>
-      <div class="formula">${esc(formula)}</div>
+      ${type === 'email' ? `<div class="formula">${esc(formula)}</div>` : ''}
       ${reasons ? `<ul class="reasons">${reasons}</ul>` : ''}
+      ${adviceHTML(type, flagged)}
       <div class="row row-wrap">
         <a class="link-btn" href="#/quarantine?event=${res.event_id}">Logged as event #${res.event_id} — open full report ${icon('chevron-right', 13)}</a>
       </div>`,
@@ -265,7 +450,7 @@ function renderUrlResult(host, res, settings) {
   const gauge = riskGauge({ risk: res.risk, threshold: h.threshold, q: h.q, size: 'lg', caption: `risk ${fx(res.risk, 3)}` });
   const card = verdictCard(h.infoHTML, gauge);
   const contribs = card.querySelector('[data-scan-contribs]');
-  contribs.innerHTML = contribGroup({ title: 'URL features · XGBoost pred_contribs', note: 'log-odds space · top 6 by |contribution|', items: featureItems(res.explanation), empty: 'No feature contributions returned for this URL.' });
+  contribs.innerHTML = contribGroup({ title: 'What pushed the score', note: 'XGBoost contributions, log-odds', items: featureItems(res.explanation), empty: 'No feature contributions returned for this URL.' });
   host.replaceChildren(card);
 }
 
@@ -275,7 +460,7 @@ function renderEmailResult(host, res, settings) {
   const card = verdictCard(h.infoHTML, gauge);
   const contribs = card.querySelector('[data-scan-contribs]');
   contribs.innerHTML = `
-    ${contribGroup({ title: 'Text signals · LR coefficient × TF-IDF', note: 'log-odds, top 6 each way', items: textSignalItems(res.text_signals), empty: 'No tokens with non-zero weight in this text.' })}
+    ${contribGroup({ title: 'Words that pushed the score', note: 'coefficient × TF-IDF', items: textSignalItems(res.text_signals), empty: 'No tokens with non-zero weight in this text.' })}
     ${linksBreakdown(res.links || [])}`;
   host.replaceChildren(card);
 }

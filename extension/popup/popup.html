@@ -18,11 +18,11 @@
           </span>
           <div>
             <div class="brand-name serif">PhishGuard</div>
-            <div class="brand-sub mono">LINK &amp; EMAIL GUARD</div>
+            <div class="brand-sub mono">Link and email guard</div>
           </div>
         </div>
         <div class="head-meta">
-          <button type="button" class="chip mode-chip chip-info" id="mode-chip" title="Active phase — opens dashboard Controls">Phase · —</button>
+          <button type="button" class="chip mode-chip chip-info" id="mode-chip" title="Active phase — opens dashboard Settings">Phase · —</button>
           <span class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting…</span></span>
         </div>
       </header>
@@ -30,8 +30,9 @@
       <div class="banner-slot" id="offline-banner" hidden></div>
 
       <nav class="tabs" role="tablist" aria-label="Scan type">
-        <button type="button" class="tab is-active" data-tab="link" role="tab" aria-selected="true">01 · Link</button>
-        <button type="button" class="tab" data-tab="email" role="tab" aria-selected="false">02 · Email</button>
+        <button type="button" class="tab is-active" data-tab="link" role="tab" aria-selected="true">Link</button>
+        <button type="button" class="tab" data-tab="email" role="tab" aria-selected="false">Email</button>
+        <button type="button" class="tab" data-tab="page" role="tab" aria-selected="false">This page</button>
       </nav>
 
       <main class="body">
@@ -65,6 +66,14 @@
           </form>
         </section>
 
+        <section data-pane="page" hidden>
+          <p class="small muted">Checks the links on this page that lead to other websites, and outlines the suspicious ones in red. Nothing is saved.</p>
+          <div class="row mt-2">
+            <button type="button" class="btn btn-primary btn-block" id="page-submit">Check links on this page</button>
+          </div>
+          <div class="field-error mt-2" id="page-error" role="alert" hidden></div>
+        </section>
+
         <div id="result" class="mt-3"></div>
 
         <section class="recent mt-3" id="recent-wrap" hidden>
@@ -77,7 +86,7 @@
         <button type="button" class="link-btn" id="open-options">Options</button>
         <a class="link-btn" id="open-dashboard" href="http://127.0.0.1:8000/" target="_blank" rel="noopener">Dashboard ↗</a>
         <span class="grow"></span>
-        <span class="mono tiny">LOCAL-FIRST</span>
+        <span class="mono tiny">Runs on this computer</span>
       </footer>
     </div>
     <script type="module" src="popup.js"></script>

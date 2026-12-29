@@ -44,10 +44,10 @@ function buildItems() {
   const out = [];
 
   const matchedViews = viewDefs.filter(
-    (v) => !ql || v.label.toLowerCase().includes(ql) || v.title.toLowerCase().includes(ql) || v.sub.toLowerCase().includes(ql) || v.num === ql
+    (v) => !ql || v.label.toLowerCase().includes(ql) || v.title.toLowerCase().includes(ql) || v.sub.toLowerCase().includes(ql)
   );
   matchedViews.forEach((v) =>
-    out.push({ section: 'Go to', icon: v.icon || 'chevron-right', label: `${v.num} · ${v.title}`, hint: v.label, run: () => navigate(v.id) })
+    out.push({ section: 'Go to', icon: v.icon || 'chevron-right', label: v.title, hint: v.sub, run: () => navigate(v.id) })
   );
 
   if (q) {
@@ -64,7 +64,7 @@ function buildItems() {
 
   const actions = [
     { icon: 'sun', label: 'Toggle theme (Obsidian / Paper)', hint: 'theme', run: () => window.dispatchEvent(new CustomEvent('pg:toggle-theme')) },
-    { icon: 'sliders', label: 'Open Controls · phases & thresholds', hint: '08', run: () => navigate('settings') },
+    { icon: 'sliders', label: 'Open Settings · phase and thresholds', hint: 'settings', run: () => navigate('settings') },
     { icon: 'download', label: 'Export verified feedback CSV', hint: 'csv', run: () => { window.location.href = api.exportCsvUrl; } },
   ];
   actions.filter((a) => !ql || a.label.toLowerCase().includes(ql)).forEach((a) => out.push({ section: 'Actions', ...a }));

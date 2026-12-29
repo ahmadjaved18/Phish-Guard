@@ -59,7 +59,7 @@ export function riskHistogram(bins, { threshold = 0.5, q = 0.75 } = {}) {
     ${bars}
     ${marker(threshold, `t ${threshold.toFixed(2)}`)}
     ${marker(q, `q ${q.toFixed(2)}`)}
-    <text class="chart-axis-title" x="${M.l}" y="${H - 2}">RISK SCORE</text>
+    <text class="chart-axis-title" x="${W - M.r}" y="${H - 1}" text-anchor="end">Risk score</text>
   </svg>`;
 
   const table = miniTable(

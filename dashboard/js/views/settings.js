@@ -1,4 +1,4 @@
-// 08 Controls: posture rail (phase switch), thresholds + presets, data retention/purge, system info.
+// Settings: posture rail (phase switch), thresholds + presets, data retention/purge, system info.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import { esc } from '../core/dom.js';
@@ -32,7 +32,7 @@ export async function settingsView(root, ctx) {
   const m = report.metrics || {};
   const fused = m.fusion?.test || {};
   const op = m.fusion?.fpr_le_1pct_operating_point || {};
-  const refText = `Same models, different cut-off: at 0.50 the fused model scores test recall ${pct(fused.recall, 2)} with FPR ${pct(fused.fpr, 2)}; at ${fx(op.threshold ?? 0.62, 2)} (validation-selected) test recall is ${pct(op.test?.recall, 2)} with FPR ${pct(op.test?.fpr, 2)}. No retraining happens.`;
+  const refText = `Same models, different cut-off. Measured on the first version: at 0.50 it scores test recall ${pct(fused.recall, 2)} with FPR ${pct(fused.fpr, 2)}; at ${fx(op.threshold ?? 0.62, 2)} (validation-selected) test recall is ${pct(op.test?.recall, 2)} with FPR ${pct(op.test?.fpr, 2)}. No retraining happens.`;
   const artifacts = (system.artifacts || [])
     .map((a) => `<div class="kv-row"><span class="k">${esc(a.name)}</span><span class="v">${esc(fmtBytes(a.bytes))} · ${fmtNum(a.bytes)} B</span></div>`)
     .join('');

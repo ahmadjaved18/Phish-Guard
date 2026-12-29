@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PhishGuard — Link & Email Guard",
   "short_name": "PhishGuard",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Local-first phishing protection. Scans links before you open them and scores emails with your own PhishGuard service on 127.0.0.1:8000.",
   "minimum_chrome_version": "116",
   "icons": {

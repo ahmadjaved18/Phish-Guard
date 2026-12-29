@@ -67,6 +67,7 @@ document.querySelectorAll('[data-tab]').forEach((btn) =>
       b.setAttribute('aria-selected', String(on));
     });
     document.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== btn.dataset.tab));
+    $('result').innerHTML = ''; // a verdict belongs to the tab it was asked on
   })
 );
 
@@ -229,7 +230,45 @@ async function scanEmail() {
   pushRecent({ kind: 'email', label: subject || truncate(text, 60), risk: resp.res.risk, score_pct: resp.res.score_pct, verdict: resp.res.verdict, action: resp.res.action, event_id: resp.res.event_id, ts: Date.now() });
 }
 
+async function checkPage() {
+  const btn = $('page-submit');
+  const errEl = $('page-error');
+  const fail = (message) => {
+    errEl.textContent = message;
+    errEl.hidden = false;
+  };
+  errEl.hidden = true;
+  $('result').innerHTML = '';
+  setBusy(btn, true, 'Checking…');
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    let urls;
+    try {
+      ({ urls } = await chrome.tabs.sendMessage(tab.id, { type: 'COLLECT_LINKS' }));
+    } catch {
+      return fail('This page cannot be checked. If it is a normal website, reload it and try again.');
+    }
+    if (!urls.length) return fail('This page has no links to other websites.');
+    const resp = await send({ type: 'CHECK_PAGE', urls });
+    if (!resp.ok) {
+      markOffline(resp);
+      return fail(resp.offline ? 'The service is offline or too slow. Start it and try again.' : resp.error || 'The check failed.');
+    }
+    const items = resp.res.items;
+    const flagged = items.filter((i) => i.flagged).sort((a, b) => b.risk - a.risk);
+    if (flagged.length) await chrome.tabs.sendMessage(tab.id, { type: 'MARK_LINKS', flagged }).catch(() => {});
+    $('result').innerHTML = `<div class="result-card">
+      <div class="result-headline serif ${flagged.length ? 'c-danger' : 'c-safe'}">${flagged.length ? `${flagged.length} suspicious link${flagged.length > 1 ? 's' : ''}` : 'No suspicious links found'}</div>
+      <div class="small muted">${items.length} of ${urls.length} links checked${urls.length > items.length ? ' (60 at most)' : ''}.${flagged.length ? ` ${flagged.length > 1 ? 'They are' : 'It is'} outlined in red on the page.` : ''}</div>
+      ${flagged.map((i) => `<div class="page-link"><div class="mono">${esc(truncateMiddle(i.url, 60))}</div><div class="small"><strong class="c-danger">${pct(i.risk)}</strong> ${esc(i.reason)}</div></div>`).join('')}
+    </div>`;
+  } finally {
+    setBusy(btn, false, 'Check links on this page');
+  }
+}
+
 // ---------- wiring + init ----------
+$('page-submit').addEventListener('click', checkPage);
 $('link-form').addEventListener('submit', (e) => {
   e.preventDefault();
   scanLink();

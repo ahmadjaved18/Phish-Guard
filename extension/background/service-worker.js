@@ -124,6 +124,19 @@ async function handlePeekEmail(msg) {
   }
 }
 
+// Page check from the popup: up to 60 links, scored by the endpoint that stores nothing.
+async function handleCheckPage(msg) {
+  const settings = await getSettings();
+  try {
+    const res = await apiFetch(settings.apiBase, '/api/lab/urls', { method: 'POST', body: { urls: msg.urls.slice(0, 60) }, timeout: 15000 });
+    setBadge(true);
+    return { ok: true, res };
+  } catch (err) {
+    if (err.offline) setBadge(false);
+    return { ok: false, offline: !!err.offline, error: err.message };
+  }
+}
+
 async function handleStatus() {
   const settings = await getSettings();
   try {
@@ -238,6 +251,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return handleScanEmail(msg);
       case 'PEEK_EMAIL':
         return handlePeekEmail(msg);
+      case 'CHECK_PAGE':
+        return handleCheckPage(msg);
       case 'GET_STATUS':
         return handleStatus();
       case 'REPORT':

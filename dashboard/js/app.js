@@ -12,17 +12,19 @@ import { feedbackView } from './views/feedback.js';
 import { modelView } from './views/model.js';
 import { scanView } from './views/scan.js';
 import { labView } from './views/lab.js';
+import { challengeView } from './views/challenge.js';
 import { settingsView } from './views/settings.js';
 
 const VIEWS = [
-  { id: '', num: '01', label: 'Overview', title: 'Overview', sub: 'Command Center', icon: 'pulse', loader: overviewView },
-  { id: 'quarantine', num: '02', label: 'Quarantine', title: 'Quarantine', sub: 'Review Queue', icon: 'shield', loader: quarantineView },
-  { id: 'threats', num: '03', label: 'Threat intel', title: 'Threat Intel', sub: 'Attack Trends', icon: 'radar', loader: threatsView },
-  { id: 'feedback', num: '04', label: 'Reports', title: 'Reports', sub: 'Feedback Loop', icon: 'flag', loader: feedbackView },
-  { id: 'model', num: '05', label: 'Model', title: 'Model & Evaluation', sub: 'Read-only Scorecard', icon: 'chart', loader: modelView },
-  { id: 'scan', num: '06', label: 'Scan', title: 'Scan', sub: 'Playground', icon: 'zap', loader: scanView },
-  { id: 'lab', num: '07', label: 'Fool the AI', title: 'Fool the AI', sub: 'Live Attack Lab', icon: 'radar', loader: labView },
-  { id: 'settings', num: '08', label: 'Settings', title: 'Controls', sub: 'Phases · Thresholds · Data', icon: 'sliders', loader: settingsView },
+  { id: '', group: 'Start', label: 'Overview', title: 'Overview', sub: 'What PhishGuard has seen', icon: 'pulse', loader: overviewView },
+  { id: 'scan', group: 'Start', label: 'Scan', title: 'Scan', sub: 'Links, emails and QR codes', icon: 'search', loader: scanView },
+  { id: 'quarantine', group: 'Review', label: 'Quarantine', title: 'Quarantine', sub: 'Review queue', icon: 'shield', loader: quarantineView },
+  { id: 'feedback', group: 'Review', label: 'Reports', title: 'Reports', sub: 'Feedback from users', icon: 'flag', loader: feedbackView },
+  { id: 'threats', group: 'Review', label: 'Threat intel', title: 'Threat intel', sub: 'Attack trends', icon: 'radar', loader: threatsView },
+  { id: 'lab', group: 'Try it', label: 'Fool the AI', title: 'Fool the AI', sub: 'Disguise an attack', icon: 'zap', loader: labView },
+  { id: 'challenge', group: 'Try it', label: 'You vs the AI', title: 'You vs the AI', sub: 'Spot the phishing link', icon: 'trophy', loader: challengeView },
+  { id: 'model', group: 'System', label: 'Model', title: 'Model and evaluation', sub: 'Measured results', icon: 'chart', loader: modelView },
+  { id: 'settings', group: 'System', label: 'Settings', title: 'Settings', sub: 'Phase, thresholds and data', icon: 'sliders', loader: settingsView },
 ];
 
 const THEME_KEY = 'pg-theme';

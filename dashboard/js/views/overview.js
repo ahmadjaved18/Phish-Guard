@@ -30,29 +30,21 @@ function leader(label, valueHTML) {
   return `<div class="leader"><span class="leader-label">${esc(label)}</span><span class="leader-dots"></span><span class="leader-val">${valueHTML}</span></div>`;
 }
 
-const SEED_HINT = 'Run <span class="mono">.venv\\Scripts\\python.exe scripts\\seed_demo.py</span> to load demo emails scored by the real models, or scan something with the extension or the Scan page.';
+const SEED_HINT = 'Scan something on the Scan page or with the browser extension to see it here.';
 
 export async function overviewView(root, ctx) {
   root.innerHTML = skeletonHTML();
-  const [stats, settings, recent, report] = await Promise.all([
+  const [stats, settings, recent, ev] = await Promise.all([
     api.get(`/api/stats/overview${qs({ days: 14 })}`),
     api.get('/api/settings'),
     api.get(`/api/events${qs({ limit: 8, sort: 'ts_desc' })}`),
-    api.get('/api/model/report'),
+    api.get('/api/lab/evidence').catch(() => ({})),
   ]);
   store.set('settings', settings);
 
   const threshold = settings.threshold;
   const q = settings.quarantine_threshold;
   const k = stats.kpis;
-  const m = report.metrics || {};
-  const fusedTest = m.fusion?.test || {};
-  const op = m.fusion?.fpr_le_1pct_operating_point || {};
-  const urlTest = m.url_external_model?.test || {};
-  const textTest = m.email_test || {};
-  const targets = m.targets || {};
-  const met = '<span class="c-safe" title="target met">✓</span>';
-  const missed = '<span class="c-danger" title="target not met">✗</span>';
   const hasEvents = k.window_events > 0;
 
   root.innerHTML = `
@@ -80,22 +72,19 @@ export async function overviewView(root, ctx) {
         </div>
         <div data-stream></div>
       </section>
-      <section class="card" aria-label="Model health">
+      <section class="card" aria-label="How accurate it is">
         <div class="card-head">
-          <span class="card-title">Model health</span>
+          <span class="card-title">How accurate it is</span>
           <a class="link-btn" href="#/model">Full evaluation ${icon('chevron-right', 13)}</a>
         </div>
         <div class="leaders">
-          ${leader('Fused recall · test', `${pct(fusedTest.recall, 2)} ${targets.recall_gt_95pct ? met : missed}`)}
-          ${leader('Fused FPR · test', `${pct(fusedTest.fpr, 2)} ${targets.fpr_lt_1pct ? met : missed}`)}
-          ${leader(`Low-FPR point @ ${fx(op.threshold ?? 0.62, 2)} (recall / FPR)`, `${pct(op.test?.recall, 2)} / ${pct(op.test?.fpr, 2)}`)}
-          ${leader('URL model recall / FPR · test', `${pct(urlTest.recall, 2)} / ${pct(urlTest.fpr, 2)}`)}
-          ${leader('Text model recall / FPR · test', `${pct(textTest.recall, 2)} / ${pct(textTest.fpr, 2)}`)}
-          ${leader('Fusion weight w', `w = ${fx(m.fusion?.w_text ?? 0.8, 2)}`)}
-          ${leader('Active threshold', `${fx(threshold, 2)} · quarantine ${fx(q, 2)}`)}
+          ${ev.url ? leader('New websites: phishing caught', pct(ev.url.test.v2.caught, 1)) + leader('New websites: false alarms', pct(ev.url.test.v2.false_alarms, 1)) + leader('Newest attacks: phishing caught', pct(ev.url.future.v2.caught, 1)) : ''}
+          ${ev.email ? leader('Emails: phishing caught', pct(ev.email.fused_original_test.v2.caught, 1)) + leader('Emails: false alarms', pct(ev.email.fused_original_test.v2.false_alarms, 1)) : ''}
+          ${leader('Warn from', pct(threshold))}
+          ${leader('Quarantine from', pct(q))}
           ${leader('Active phase', esc(modeLabel(settings.mode)))}
         </div>
-        <p class="card-hint mt-3">Test results are the first version's, from <span class="mono">outputs/metrics.json</span> (n = ${fmtNum(fusedTest.n)} emails). The full evaluation compares both versions. Targets: recall &gt; 95%, FPR &lt; 1%.</p>
+        <p class="card-hint mt-3">Current models at the 50% threshold. Links are tested on websites never used in training, without the brand and well-known-site rules.</p>
       </section>
     </div>
 
@@ -159,7 +148,7 @@ export async function overviewView(root, ctx) {
       icon: 'inbox',
       title: 'No events yet',
       text: SEED_HINT,
-      actions: `<a class="btn btn-primary btn-sm" href="#/scan">Open Scan</a><a class="btn btn-sm" href="#/settings">Open Controls</a>`,
+      actions: `<a class="btn btn-primary btn-sm" href="#/scan">Open Scan</a><a class="btn btn-sm" href="#/settings">Open Settings</a>`,
     });
   } else {
     const columns = [

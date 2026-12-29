@@ -5,7 +5,7 @@ import { areaPath, chartShell, linePath, miniTable, niceAxis, positionTip, uid }
 
 const W = 720;
 const H = 236;
-const M = { l: 34, r: 14, t: 14, b: 28 };
+const M = { l: 38, r: 24, t: 14, b: 30 };
 
 const SERIES = [
   { key: 'delivered', label: 'Delivered' },
@@ -42,7 +42,7 @@ export function streamChart(timeline) {
   const labelIdx = new Set();
   for (let i = 0; i < n; i += step) labelIdx.add(i);
   const maxLabeled = Math.max(...labelIdx);
-  if (n - 1 - maxLabeled >= Math.ceil(step / 2)) labelIdx.add(n - 1);
+  if (n - 1 - maxLabeled >= step) labelIdx.add(n - 1);
   const xLabels = timeline
     .map((d, i) => (labelIdx.has(i) ? `<text class="chart-axis-label" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(fmtDayMonth(d.date))}</text>` : ''))
     .join('');
