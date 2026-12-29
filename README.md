@@ -12,6 +12,16 @@
 
 **Final report:** [`report.md`](report.md) — problem, datasets, methodology, results, system implementation, deviations from the proposal, limitations and future work.
 
+## What changed in version 2
+
+- **New link model.** The first one mostly checked for `www.`. The new one is tested on websites it never saw: 90.6% of phishing links caught with 4.6% false alarms (first version: 81.7% and 71.3%).
+- **Lookalike detection** names the imitated brand (`paypa1.com` imitates PayPal), including Pakistani services.
+- **New email text model**, trained on more collections.
+- **Fool the AI** page: disguise a link or email and compare the models live.
+- **Gmail check** (optional, off by default) in the extension's options.
+
+Details and all results: `report.md`, Section 6. To run the first models instead, set `PHISHGUARD_URL_MODEL=v1` and `PHISHGUARD_TEXT_MODEL=v1` before starting the service.
+
 ## What is in this project
 
 | Path | Description |
@@ -25,7 +35,9 @@
 | `dashboard/` | "Signal Room" admin dashboard — vanilla ES modules, hand-written CSS, inline SVG charts, self-hosted fonts (no npm/CDN/build step) |
 | `extension/` | Chrome/Edge Manifest V3 extension — service worker, link guard, warning/blocked page, popup scanner, options, generated icons |
 | `outputs/` | Verified model artifacts: `models/` (joblib + `url_features.json`), `metrics.json`, results tables, explanation examples, figures |
-| `notebooks/PhishGuard_Colab.ipynb` | Base ML pipeline notebook (email + URL + fusion + figures + zip) |
+| `training/` | Scripts that build the version 2 datasets and train its models |
+| `tests/` | Automated tests: `pip install -r requirements-dev.txt`, then `python -m pytest` |
+| `notebooks/PhishGuard_Colab.ipynb` | Base ML pipeline notebook (version 1) (email + URL + fusion + figures + zip) |
 | `data/` | Cached public datasets: `Phishing_Email.csv`, `raw_data.csv`, `uci_phishing.csv`, `url_feature_extraction.py` (~67 MB; used by the notebook; the service only reads them, never writes) |
 | `var/phishguard.db` | Included clean demo database (240 real-scored demo emails, 30 quarantined pending review, 0 feedback, phase `monitor`, thresholds 0.50 / 0.75) |
 
@@ -55,7 +67,7 @@ The pinned versions match the pickled models (Python 3.14, scikit-learn 1.10.0, 
 
 - The service binds **127.0.0.1 only** and has no login (single-admin local prototype). The browser extension needs the service running on `http://127.0.0.1:8000`; if it is offline or slow (1.5 s timeout), the link guard **fails open** and normal browsing continues.
 - Default phase is **monitor** (everything is scored and logged; links open normally). Switch phase (`monitor → warn → quarantine`) and thresholds in dashboard **Controls**; cached extension verdicts are revalidated against the active settings.
-- **Known limitation:** the standalone URL model over-scores ordinary bare-domain links without `www.` (e.g. `discord.com` → 1.000 vs `www.discord.com` → 0.306) due to a `subdomain_count = 0` bias. Keep the phase in **monitor** for real browsing until the URL model is retrained/calibrated with modern legitimate URLs (see `report.md` §8).
+- **Known limitation:** the link model still flags about 5% of legitimate links outside well-known sites and misses about 30% of newer attacks (see `report.md` §6 and §10). Keep the phase in **monitor** for everyday browsing.
 - Feedback from the extension/warning page lands in dashboard **Reports** as pending; admin verification produces verified labels; **Controls → Export verified CSV** downloads only verified labels. Nothing retrains automatically.
 - The included `var/phishguard.db` is a clean seeded demo database. Delete it while the service is stopped to reset to an empty database (the service recreates the schema on start), or use **Controls → Purge**.
 
@@ -66,8 +78,8 @@ The pinned versions match the pickled models (Python 3.14, scikit-learn 1.10.0, 
 
 ## Status
 
-Base pipeline done, verified locally and confirmed on Colab (identical numbers; 27 URL features including `@` symbol + IPv4): fused test accuracy **0.9753**, recall **0.9732**, FPR **0.0226**, ROC-AUC **0.9967** at threshold 0.50; FPR ≤ 1% operating point (threshold 0.62): recall 0.9372, FPR 0.0082.
+Version 1 base pipeline done, verified locally and confirmed on Colab (identical numbers; 27 URL features including `@` symbol + IPv4): fused test accuracy **0.9753**, recall **0.9732**, FPR **0.0226**, ROC-AUC **0.9967** at threshold 0.50; FPR ≤ 1% operating point (threshold 0.62): recall 0.9372, FPR 0.0082.
 
-**System layer built and verified:** FastAPI service on the same `.venv` with SQLite, 7-view Signal Room dashboard, MV3 browser extension (link guard, warning/blocked interstitial, popup scanner, options, context menus, feedback), deployment phases and verified-label CSV export. Verification: 103 service checks passed, dashboard + extension end-to-end walks passed with 0 console/page errors, clean 240-event demo DB.
+**System layer built and verified:** FastAPI service on the same `.venv` with SQLite, 8-view Signal Room dashboard, MV3 browser extension (link guard, warning/blocked interstitial, popup scanner, options, context menus, feedback), deployment phases and verified-label CSV export. Verification: 103 service checks passed, dashboard + extension end-to-end walks passed with 0 console/page errors, clean 240-event demo DB.
 
-**Deviations from the proposal** (different public datasets, DistilBERT skipped, FPR target missed at default threshold, verified-label export without automatic retraining, no mail-gateway/IMAP integration, URL-model bare-domain bias) are documented in `report.md` §8. Still deferred: optional webmail inject helper, DistilBERT, fresh PhishTank/OpenPhish + Tranco live features, attachments/multilingual/CNN.
+**Deviations from the proposal** (different public datasets, DistilBERT as a benchmark only, FPR target missed at default threshold, verified-label export without automatic retraining, no mail-gateway/IMAP integration, URL-model bare-domain bias) are documented in `report.md` §9. Still deferred: live WHOIS/DNS features, attachments/multilingual/CNN.

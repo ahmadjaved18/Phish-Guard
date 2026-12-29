@@ -2,7 +2,7 @@
 import { esc, fx, MODE_LABELS } from '../lib/ui.js';
 
 const $ = (id) => document.getElementById(id);
-const DEFAULT_SETTINGS = { apiBase: 'http://127.0.0.1:8000', linkGuard: true };
+const DEFAULT_SETTINGS = { apiBase: 'http://127.0.0.1:8000', linkGuard: true, gmailCheck: false };
 const ALLOWED_ORIGINS = ['http://127.0.0.1:8000', 'http://localhost:8000'];
 
 let current = { ...DEFAULT_SETTINGS };
@@ -63,7 +63,7 @@ async function save() {
   }
   showFieldError('');
   input.value = base;
-  const next = { apiBase: base, linkGuard: !!$('link-guard').checked };
+  const next = { ...current, apiBase: base, linkGuard: !!$('link-guard').checked };
   await chrome.storage.local.set({ pgSettings: next });
   current = next;
   $('open-dashboard').href = `${base}/`;
@@ -113,6 +113,7 @@ async function init() {
   current = { ...DEFAULT_SETTINGS, ...(data.pgSettings || {}) };
   $('api-base').value = current.apiBase;
   $('link-guard').checked = current.linkGuard !== false;
+  $('gmail-check').checked = current.gmailCheck === true;
   $('open-dashboard').href = `${current.apiBase.replace(/\/+$/, '')}/`;
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
 }
@@ -136,6 +137,18 @@ $('link-guard').addEventListener('change', async () => {
   } catch (err) {
     $('guard-error').hidden = false;
     $('guard-error').textContent = 'Could not save setting.';
+  }
+});
+
+$('gmail-check').addEventListener('change', async () => {
+  const checked = $('gmail-check').checked;
+  try {
+    await chrome.storage.local.set({ pgSettings: { ...current, gmailCheck: checked } });
+    current = { ...current, gmailCheck: checked };
+    setSaveNote(checked ? 'Gmail check on. Reload Gmail to start.' : 'Gmail check off.');
+  } catch {
+    $('gmail-check').checked = !checked;
+    setSaveNote('Could not save setting.', true);
   }
 });
 

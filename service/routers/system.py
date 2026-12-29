@@ -1,5 +1,6 @@
 """System info, model report metadata, and read-only figure serving."""
 import csv
+import json
 import re
 
 import fastapi
@@ -10,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
 from .. import config
-from ..ml import artifacts
+from ..ml import artifacts, text
 from ..repositories import events as events_repo
 from ..repositories import settings as settings_repo
 
@@ -91,10 +92,13 @@ def model_report():
     metrics_path = config.OUTPUTS_DIR / "metrics.json"
     metrics = {}
     if metrics_path.exists():
-        import json
         metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
-    top_words = _read_csv("top_tfidf_words.csv")
+    # Signals of the models in use. The first models' figures come from the notebook's CSV files.
+    top_words = _read_csv("top_tfidf_words.csv") if config.TEXT_MODEL == "v1" else text.top_words()
     url_importance = _read_csv("url_feature_importance.csv")
+    v2_path = config.OUTPUTS_DIR / "url_v2_metrics.json"
+    if config.URL_MODEL != "v1" and v2_path.exists():
+        url_importance = json.loads(v2_path.read_text(encoding="utf-8"))["importance"]
     results = _read_csv("results_table.csv")
     figures = [{"name": n, "title": _FIGURE_TITLES.get(n, n), "url": f"/api/model/figures/{n}"} for n in _figure_names()]
     return {
@@ -102,6 +106,7 @@ def model_report():
         "results_table": results,
         "top_tfidf_words": top_words,
         "url_feature_importance": url_importance,
+        "active": {"url": config.URL_MODEL, "text": config.TEXT_MODEL},
         "figures": figures,
         "w_text": config.W_TEXT,
         "preset_threshold": config.PRESET_THRESHOLD_LOW_FPR,

@@ -175,3 +175,17 @@ export function errorNoteHTML(err) {
   const msg = err && err.offline ? 'PhishGuard service is offline — start it with <span class="mono">uvicorn service.main:app</span> on <span class="mono">127.0.0.1:8000</span>.' : esc((err && err.message) || 'Request failed');
   return `<div class="offline-note"><span class="dot dot-danger"></span><span>${msg}</span></div>`;
 }
+
+// How the risk was reached, including the case where a rule (brand imitation, well-known site) overrode the model.
+export function riskFormula(r, kind, digits = 4) {
+  const n = (v) => fx(v, digits);
+  const w = Number(r.w ?? 0.8);
+  const link = r.p_url !== null && r.p_url !== undefined;
+  let model = Number(r.p_url ?? r.risk);
+  let text = `link model = ${n(model)}`;
+  if (kind === 'email') {
+    model = link ? w * r.p_text + (1 - w) * r.p_url : Number(r.p_text);
+    text = link ? `${fx(w, 2)} × text ${n(r.p_text)} + ${fx(1 - w, 2)} × link ${n(r.p_url)} = ${n(model)}` : `no link, text model = ${n(model)}`;
+  }
+  return Math.abs(model - r.risk) > 0.0005 ? `${text}, then a rule set the risk to ${n(r.risk)}` : `risk: ${text}`;
+}

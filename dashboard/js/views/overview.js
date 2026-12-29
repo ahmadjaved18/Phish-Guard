@@ -3,7 +3,7 @@ import { api, qs } from '../core/api.js';
 import { store } from '../core/store.js';
 import { esc } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { ACTION_HINTS, actionLabel, chipClassForAction, chipClassForStatus, fmtDateTime, fmtNum, fx, modeLabel, pct, relTime, riskBand, statusLabel } from '../core/format.js';
+import { ACTION_HINTS, actionLabel, chipClassForAction, chipClassForStatus, fmtDateTime, fmtNum, fx, modeLabel, pct, relTime, riskBand, riskFormula, statusLabel } from '../core/format.js';
 import { activateCountUps, kpiStripHTML } from '../components/stat.js';
 import { mountPhaseRail } from '../components/phaseRail.js';
 import { streamChart } from '../charts/stream.js';
@@ -273,12 +273,7 @@ function paintScanResult(host, type, res, settings) {
   const info = document.createElement('div');
   info.className = 'verdict-info';
   const headline = res.verdict === 'phishing' ? 'Flagged as phishing' : 'Below threshold — looks legitimate';
-  const formula =
-    type === 'email'
-      ? res.has_link
-        ? `risk = ${fx(res.w, 2)} × p_text ${fx(res.p_text, 3)} + ${fx(1 - res.w, 2)} × p_url ${fx(res.p_url, 3)} = ${fx(res.risk, 3)}`
-        : `no link → risk = p_text = ${fx(res.p_text, 3)}`
-      : `p_url = risk = ${fx(res.risk, 3)}`;
+  const formula = riskFormula(res, type, 3);
   info.innerHTML = `
     <div class="row row-wrap">
       <span class="chip ${band === 'danger' ? 'chip-danger' : band === 'warn' ? 'chip-warn' : 'chip-safe'}">${band === 'safe' ? 'Below threshold' : band === 'warn' ? 'Warn band' : 'Quarantine band'}</span>

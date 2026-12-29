@@ -11,6 +11,7 @@ import { threatsView } from './views/threats.js';
 import { feedbackView } from './views/feedback.js';
 import { modelView } from './views/model.js';
 import { scanView } from './views/scan.js';
+import { labView } from './views/lab.js';
 import { settingsView } from './views/settings.js';
 
 const VIEWS = [
@@ -20,7 +21,8 @@ const VIEWS = [
   { id: 'feedback', num: '04', label: 'Reports', title: 'Reports', sub: 'Feedback Loop', icon: 'flag', loader: feedbackView },
   { id: 'model', num: '05', label: 'Model', title: 'Model & Evaluation', sub: 'Read-only Scorecard', icon: 'chart', loader: modelView },
   { id: 'scan', num: '06', label: 'Scan', title: 'Scan', sub: 'Playground', icon: 'zap', loader: scanView },
-  { id: 'settings', num: '07', label: 'Settings', title: 'Controls', sub: 'Phases · Thresholds · Data', icon: 'sliders', loader: settingsView },
+  { id: 'lab', num: '07', label: 'Fool the AI', title: 'Fool the AI', sub: 'Live Attack Lab', icon: 'radar', loader: labView },
+  { id: 'settings', num: '08', label: 'Settings', title: 'Controls', sub: 'Phases · Thresholds · Data', icon: 'sliders', loader: settingsView },
 ];
 
 const THEME_KEY = 'pg-theme';

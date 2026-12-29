@@ -57,7 +57,14 @@
                 <input type="checkbox" id="link-guard" />
                 <span>
                   <span class="opt-title">Check links before opening them</span>
-                  <span class="opt-sub">A plain left-click on a web link is scored first. Same-tab http(s) links only; new-tab links, downloads and modifier clicks are left untouched.</span>
+                  <span class="opt-sub">A plain left-click on a web link is scored first. Covers links that leave the current site, including ones that open a new tab. Downloads and Ctrl/Shift-clicks are left untouched.</span>
+                </span>
+              </label>
+              <label class="checkbox-row mt-3">
+                <input type="checkbox" id="gmail-check" />
+                <span>
+                  <span class="opt-title">Check emails I open in Gmail</span>
+                  <span class="opt-sub">Shows a PhishGuard verdict above each email you open. The text is scored by your own computer and is not stored.</span>
                 </span>
               </label>
               <ul class="phases mt-3">
@@ -73,7 +80,7 @@
           <aside class="col-side">
             <section class="card">
               <div class="card-title">Privacy</div>
-              <p class="privacy">Only clicked or scanned URLs and pasted email text are sent to your local PhishGuard service on this machine. Nothing leaves your computer, and no browsing history is collected.</p>
+              <p class="privacy">Only links you click or scan and email text you paste are sent to your local PhishGuard service on this machine, plus emails you open in Gmail if you turn that check on. Nothing leaves your computer, and no browsing history is collected.</p>
               <ul class="facts mt-3">
                 <li><span class="dot dot-safe"></span><span>API calls run in the background service worker only.</span></li>
                 <li><span class="dot dot-safe"></span><span>Popup "Recent checks" (last 5) and these settings live in <span class="mono">chrome.storage.local</span>.</span></li>

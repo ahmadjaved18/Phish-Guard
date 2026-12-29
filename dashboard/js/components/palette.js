@@ -64,7 +64,7 @@ function buildItems() {
 
   const actions = [
     { icon: 'sun', label: 'Toggle theme (Obsidian / Paper)', hint: 'theme', run: () => window.dispatchEvent(new CustomEvent('pg:toggle-theme')) },
-    { icon: 'sliders', label: 'Open Controls · phases & thresholds', hint: '07', run: () => navigate('settings') },
+    { icon: 'sliders', label: 'Open Controls · phases & thresholds', hint: '08', run: () => navigate('settings') },
     { icon: 'download', label: 'Export verified feedback CSV', hint: 'csv', run: () => { window.location.href = api.exportCsvUrl; } },
   ];
   actions.filter((a) => !ql || a.label.toLowerCase().includes(ql)).forEach((a) => out.push({ section: 'Actions', ...a }));

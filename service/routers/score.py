@@ -16,7 +16,7 @@ def score_url_record(url: str, source: str = "api") -> tuple[dict, list[str]]:
     st = settings_repo.get_settings()
     a = fusion.analyze_url(url)
     sug, action = fusion.decide(a["risk"], st)
-    reasons = fusion.build_reasons(a["risk"], st["threshold"], explanation=a["explanation"])
+    reasons = fusion.build_reasons(a["risk"], st["threshold"], explanation=a["explanation"], notes=a["notes"])
     event = events_repo.insert_event({
         "source": source, "kind": "url", "subject": None, "sender": None, "department": None,
         "snippet": url[:200], "body": None, "url": url, "links_json": None,
@@ -39,7 +39,7 @@ def score_email_record(
     # Demo subjects are cut from the body by the seeder, so scoring them would count those words twice.
     a = fusion.analyze_email(text if demo else fusion.with_subject(subject, text))
     sug, action = fusion.decide(a["risk"], {**st, "mode": mode_used})
-    reasons = fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"])
+    reasons = fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], notes=a["notes"])
     event = events_repo.insert_event({
         "ts": ts, "source": source, "kind": "email", "subject": subject, "sender": sender,
         "department": department, "snippet": text[:200],

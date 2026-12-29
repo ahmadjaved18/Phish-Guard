@@ -5,7 +5,7 @@ import { debounce, esc, isTypingTarget } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { replaceQuery } from '../core/router.js';
 import {
-  ACTION_HINTS, chipClassForSuggested, chipClassForStatus, featureLabel, fmtDateTime, fmtShortTime, fx, pct, relTime,
+  ACTION_HINTS, chipClassForSuggested, chipClassForStatus, featureLabel, fmtDateTime, fmtShortTime, fx, riskFormula, pct, relTime,
   signed, sourceLabel, statusLabel, truncate, truncateMiddle, SUGGESTED_LABELS, KIND_LABELS,
 } from '../core/format.js';
 import { actionChip, demoBadge, emptyState, kindGlyph, riskbarHTML, sourceCell } from '../components/bits.js';
@@ -16,7 +16,6 @@ import { contribGroup, featureItems, textSignalItems } from '../components/contr
 import { toast } from '../components/toast.js';
 
 const STATUS_KEYS = ['', 'quarantined', 'confirmed_phishing', 'released_safe'];
-const W_TEXT = 0.8;
 
 function parseInitial(query) {
   const q = (query.get('q') || '').trim();
@@ -246,12 +245,7 @@ export async function quarantineView(root, ctx) {
     const th = Number(ev.threshold ?? 0.5);
     const q = Number(ev.threshold_q ?? 0.75);
     const flagged = ev.risk >= th;
-    const formula =
-      ev.kind === 'email'
-        ? ev.p_url === null || ev.p_url === undefined
-          ? `no link → risk = p_text = ${fx(ev.p_text, 4)}`
-          : `risk = ${fx(W_TEXT, 2)} × p_text ${fx(ev.p_text, 4)} + ${fx(1 - W_TEXT, 2)} × p_url ${fx(ev.p_url, 4)} = ${fx(ev.risk, 4)}`
-        : `risk = p_url = ${fx(ev.p_url ?? ev.risk, 4)}`;
+    const formula = riskFormula(ev, ev.kind);
     const reasons = ev.reasons?.reasons || [];
     const signals = ev.reasons?.text_signals;
     const urlExplanation = ev.reasons?.explanation || [];

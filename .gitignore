@@ -7,3 +7,4 @@ var/*.db-shm
 .aws/
 .codex/
 phishguard_outputs.zip
+data/emails_v2.csv.gz

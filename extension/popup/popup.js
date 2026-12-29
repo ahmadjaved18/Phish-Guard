@@ -1,6 +1,6 @@
 // Popup: scan the current link or pasted email text, show the verdict, send "Report phishing" / "Not phishing".
 import {
-  esc, gaugeHTML, riskBand, bandChipClass, bandColorClass, fx, pct, actionLabel, chipClassForAction, SUGGESTED_LABELS, MODE_LABELS,
+  esc, gaugeHTML, riskBand, bandChipClass, bandColorClass, fx, pct, riskFormula, actionLabel, chipClassForAction, SUGGESTED_LABELS, MODE_LABELS,
   contribHTML, textSignalItems, featureItems, reasonsListHTML, relativeTime, errorNoteHTML, truncate, truncateMiddle,
 } from '../lib/ui.js';
 
@@ -78,12 +78,7 @@ function renderResult(kind, url, res) {
   const dashboardBase = ((status && status.settings && status.settings.apiBase) || DASHBOARD).replace(/\/+$/, '');
   const flagged = res.risk >= th;
   const headline = kind === 'url' ? (flagged ? 'This link looks unsafe' : 'No strong signals') : flagged ? 'This email looks like phishing' : 'No strong phishing signals';
-  const formula =
-    kind === 'email'
-      ? res.has_link
-        ? `risk = ${fx(res.w, 2)}·p_text ${fx(res.p_text, 3)} + ${fx(1 - res.w, 2)}·p_url ${fx(res.p_url, 3)} = ${fx(res.risk, 3)}`
-        : `no link → risk = p_text = ${fx(res.p_text, 3)}`
-      : `p_url = risk = ${fx(res.risk, 3)}`;
+  const formula = riskFormula(res, kind, 3);
 
   let contributions = '';
   if (kind === 'email') {

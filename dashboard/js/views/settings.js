@@ -1,4 +1,4 @@
-// 07 Controls: posture rail (phase switch), thresholds + presets, data retention/purge, system info.
+// 08 Controls: posture rail (phase switch), thresholds + presets, data retention/purge, system info.
 import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import { esc } from '../core/dom.js';

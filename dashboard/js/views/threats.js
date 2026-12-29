@@ -61,7 +61,7 @@ export async function threatsView(root) {
       <section class="card" aria-label="URL feature importance">
         <div class="card-head">
           <span class="card-title">URL signals · XGBoost importance</span>
-          <span class="card-note">standalone URL model · 27 features</span>
+          <span class="card-note">URL model now in use</span>
         </div>
         <div data-url-imp><span class="skel skel-card" style="height:260px"></span></div>
       </section>

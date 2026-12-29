@@ -9,7 +9,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import config, db
 from .ml import fusion
-from .routers import events, feedback, score, settings, stats, system
+from .routers import events, feedback, lab, score, settings, stats, system
 
 log = logging.getLogger("uvicorn.error")
 
@@ -36,7 +36,7 @@ def create_app() -> FastAPI:
     # No CORS headers on purpose: there is no login, so other websites must not be able to read this API.
     # The dashboard is same-origin and the extension has host_permissions, so neither needs them.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.ALLOWED_HOSTS)
-    for router in (score.router, events.router, feedback.router, stats.router, settings.router, system.router):
+    for router in (score.router, events.router, feedback.router, stats.router, settings.router, system.router, lab.router):
         app.include_router(router)
     if config.DASHBOARD_DIR.exists():
         app.mount("/", StaticFiles(directory=str(config.DASHBOARD_DIR), html=True), name="dashboard")

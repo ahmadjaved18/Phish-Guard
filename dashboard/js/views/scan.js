@@ -4,7 +4,7 @@ import { store } from '../core/store.js';
 import { esc } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import {
-  ACTION_HINTS, actionLabel, chipClassForAction, featureLabel, fx, pct, riskBand, signed, truncateMiddle, SUGGESTED_LABELS,
+  ACTION_HINTS, actionLabel, chipClassForAction, featureLabel, fx, pct, riskBand, riskFormula, signed, truncateMiddle, SUGGESTED_LABELS,
 } from '../core/format.js';
 import { riskGauge } from '../components/riskGauge.js';
 import { contribGroup, featureItems, textSignalItems } from '../components/contributions.js';
@@ -34,7 +34,7 @@ export async function scanView(root, ctx) {
       <section class="card" aria-label="Scan a URL">
         <div class="card-head">
           <span class="card-title">URL scan</span>
-          <span class="card-note">Standalone URL model · 27 string features</span>
+          <span class="card-note">URL model plus brand and well-known-site rules</span>
         </div>
         <form class="scan-form" data-url-form novalidate>
           <label class="field">
@@ -211,12 +211,7 @@ function headerHTML(res, type, settings) {
   const q = Number(store.get('settings')?.quarantine_threshold ?? settings.quarantine_threshold);
   const band = riskBand(res.risk, threshold, q);
   const flagged = res.risk >= threshold;
-  const formula =
-    type === 'email'
-      ? res.has_link
-        ? `risk = ${fx(res.w, 2)} × p_text ${fx(res.p_text, 4)} + ${fx(1 - res.w, 2)} × p_url ${fx(res.p_url, 4)} = ${fx(res.risk, 4)}`
-        : `no link → risk = p_text = ${fx(res.p_text, 4)}`
-      : `p_url = risk = ${fx(res.risk, 4)}`;
+  const formula = riskFormula(res, type);
   const headline = type === 'url' ? (flagged ? 'This link looks unsafe' : 'No strong signals on this link') : flagged ? 'This email looks like phishing' : 'No strong phishing signals';
   const bandLabel = band === 'safe' ? 'Below threshold' : band === 'warn' ? 'Warn band' : 'Quarantine band';
   const chips = `

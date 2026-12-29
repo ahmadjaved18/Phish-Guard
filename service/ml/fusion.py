@@ -2,7 +2,9 @@
 from .. import config
 from .features import extract_urls
 from .links import score_link
+from .lookalike import describe, find_lookalike
 from .text import score_text
+from .url_v2 import score_url_v2
 from .urls import score_url
 
 
@@ -38,9 +40,12 @@ def verdict_for(risk: float, threshold: float) -> str:
     return "phishing" if risk >= threshold else "legitimate"
 
 
-def analyze_url(url: str) -> dict:
-    p, explanation = score_url(url)
-    return {"p_url": p, "risk": p, "explanation": explanation}
+def analyze_url(url: str, model: str = config.URL_MODEL) -> dict:
+    if model == "v1":
+        p, explanation = score_url(url)
+        return {"p_url": p, "risk": p, "explanation": explanation, "notes": [], "lookalike": None, "standing": None}
+    r = score_url_v2(url)
+    return {"p_url": r["p_model"], "risk": r["p"], **{k: r[k] for k in ("explanation", "notes", "lookalike", "standing")}}
 
 
 def with_subject(subject: str | None, text: str) -> str:
@@ -49,14 +54,18 @@ def with_subject(subject: str | None, text: str) -> str:
     return f"{subject}\n{text}" if subject else text
 
 
-def analyze_email(text: str) -> dict:
+def analyze_email(text: str, extra_links: list[str] = ()) -> dict:
     """Text score + every extracted link scored by the fusion link model (p_url = max)."""
     p_text, signals = score_text(text)
     links = []
-    for u in extract_urls(text)[: config.MAX_LINKS_PER_EMAIL]:  # shortcut: cap 25 links/email, upgrade if bulk scanning
+    for u in list(dict.fromkeys([*extract_urls(text), *extra_links]))[: config.MAX_LINKS_PER_EMAIL]:  # shortcut: cap 25 links/email, upgrade if bulk scanning
         p, explanation = score_link(u)
-        links.append({"url": u, "p": p, "explanation": explanation})
+        links.append({"url": u, "p": p, "explanation": explanation, "lookalike": find_lookalike(u)})
     p_url = max((l["p"] for l in links), default=None)
+    risk = fuse(p_text, p_url)
+    fakes = [l["lookalike"] for l in links if l["lookalike"]]
+    if fakes:
+        risk = max(risk, config.LOOKALIKE_EMAIL_FLOOR)
     return {
         "w": config.W_TEXT,
         "p_text": p_text,
@@ -64,7 +73,8 @@ def analyze_email(text: str) -> dict:
         "has_link": bool(links),
         "links": links,
         "text_signals": signals,
-        "risk": fuse(p_text, p_url),
+        "risk": risk,
+        "notes": list(dict.fromkeys(describe(f) for f in fakes))[:2],
     }
 
 
@@ -98,6 +108,33 @@ _PHRASES = {
     "sld_entropy": lambda v: f"domain entropy {v:.2f}",
     "path_entropy": lambda v: f"path entropy {v:.2f}",
     "avg_token_length": lambda v: f"average token length {v:.1f}",
+    # v2 model
+    "name_score": lambda v: "site name spelled like known phishing sites" if v > 0 else "site name reads like an ordinary site",
+    "suffix_risk": lambda v: "domain ending common in phishing" if v > 0 else "domain ending common on ordinary sites",
+    "lookalike": lambda v: "imitates a known brand" if v else "no brand imitation found",
+    "free_hosting": lambda v: "on free hosting anyone can use" if v else "on its own domain",
+    "ip_host": lambda v: "raw IP address used as host" if v else "host is a named domain",
+    "account_words_host": lambda v: f"{int(v)} account word(s) such as 'login' in the site name",
+    "account_words_path": lambda v: f"{int(v)} account word(s) such as 'login' after the site name",
+    "script_page": lambda v: "opens a script page (.php or similar)" if v else "not a script page",
+    "host_len": lambda v: f"address is {int(v)} characters long",
+    "site_len": lambda v: f"site name is {int(v)} characters long",
+    "site_digits": lambda v: f"{int(v)} digit(s) in the site name",
+    "site_hyphens": lambda v: f"{int(v)} hyphen(s) in the site name",
+    "site_entropy": lambda v: f"site name randomness {v:.2f}",
+    "site_vowel_ratio": lambda v: f"{v:.0%} vowels in the site name",
+    "site_consonant_run": lambda v: f"{int(v)} consonants in a row in the site name",
+    "sub_count": lambda v: f"{int(v)} subdomain level(s)",
+    "sub_len": lambda v: f"subdomain is {int(v)} characters long",
+    "sub_digits": lambda v: f"{int(v)} digit(s) in the subdomain",
+    "sub_hyphens": lambda v: f"{int(v)} hyphen(s) in the subdomain",
+    "sub_entropy": lambda v: f"subdomain randomness {v:.2f}",
+    "path_depth": lambda v: f"path is {int(v)} level(s) deep",
+    "path_digits": lambda v: f"{int(v)} digit(s) in the path",
+    "path_hyphens": lambda v: f"{int(v)} hyphen(s) in the path",
+    "path_mixed_case": lambda v: f"{int(v)} random-looking path part(s)" if v else "no random-looking path parts",
+    "query_params": lambda v: f"{int(v)} query value(s)",
+    "percent_codes": lambda v: f"{int(v)} percent-encoded character(s)",
 }
 
 
@@ -111,9 +148,9 @@ def _url_reasons(explanation, positive: bool, limit: int = 3) -> list[str]:
     return [f"{feature_phrase(e['feature'], e['value'])} ({e['feature']} = {e['value']:g}, {e['contribution']:+.2f})" for e in picks]
 
 
-def build_reasons(risk: float, threshold: float, *, explanation=None, text_signals=None, links=None) -> list[str]:
+def build_reasons(risk: float, threshold: float, *, explanation=None, text_signals=None, links=None, notes=()) -> list[str]:
     flagged = risk >= threshold
-    reasons: list[str] = []
+    reasons: list[str] = list(notes)  # rules come first: they name the brand or the site
     if text_signals is not None:
         tokens = text_signals["phishing"] if flagged else text_signals["legitimate"]
         names = [t["token"] for t in tokens[:4]]

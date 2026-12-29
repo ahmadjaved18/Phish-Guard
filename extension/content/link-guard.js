@@ -1,5 +1,6 @@
-// Link guard: intercepts plain left-clicks on http(s) links, asks the service worker, then navigates or lets the
-// service worker open the warning / blocked page. Fail-open: any error or timeout navigates normally.
+// Link guard: checks plain left-clicks on links that leave the current site, then opens the link or lets the service
+// worker show the warning / blocked page. Fail-open: any error or timeout opens the link normally.
+// It listens last (window, bubble phase) so a page that handles its own clicks keeps working.
 (() => {
   const DEFAULTS = { linkGuard: true };
   let settings = { ...DEFAULTS };
@@ -21,7 +22,7 @@
 
   const FAIL_OPEN_MS = 1800;
 
-  document.addEventListener(
+  window.addEventListener(
     'click',
     (event) => {
       if (!settingsLoaded || settings.linkGuard === false) return;
@@ -31,7 +32,7 @@
       if (!anchor) return;
       if (anchor.hasAttribute('download')) return;
       const target = (anchor.getAttribute('target') || '').toLowerCase();
-      if (target && target !== '_self') return; // new-tab links are left to the browser
+      if (target && target !== '_self' && target !== '_blank') return; // named frames are left to the page
 
       let url;
       try {
@@ -42,10 +43,9 @@
       if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
       const rawHref = anchor.getAttribute('href') || '';
       if (rawHref.startsWith('#')) return;
-      if (url.href.split('#')[0] === location.href.split('#')[0]) return; // same-page anchor / reload link
+      if (url.origin === location.origin) return; // already on this site
       const href = url.href;
 
-      // Stop the browser's default navigation; page-level handlers still run.
       event.preventDefault();
 
       let proceeded = false;
@@ -53,7 +53,9 @@
         if (proceeded) return;
         proceeded = true;
         clearTimeout(timer);
-        window.location.href = href;
+        // The click still counts as user activation here, so the new tab is not blocked as a popup.
+        if (target === '_blank') window.open(href, '_blank', 'noopener');
+        else window.location.href = href;
       };
       const timer = setTimeout(go, FAIL_OPEN_MS); // fail-open if the worker never answers
 
@@ -76,6 +78,6 @@
         go();
       }
     },
-    true
+    false
   );
 })();

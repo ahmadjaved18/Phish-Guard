@@ -1,0 +1,226 @@
+{
+  "rows": {
+    "future/legitimate": 13012,
+    "future/phishing": 15407,
+    "test/legitimate": 12858,
+    "test/phishing": 13972,
+    "train/legitimate": 56419,
+    "train/phishing": 70171,
+    "val/legitimate": 8729,
+    "val/phishing": 9395
+  },
+  "validation": {
+    "v2": {
+      "n": 18124,
+      "caught": 0.9085683874401277,
+      "false_alarms": 0.04926108374384237,
+      "accuracy": 0.928878834694328,
+      "roc_auc": 0.9808019868074163
+    }
+  },
+  "attacks": {
+    "test": {
+      "none": {
+        "v1": 0.817348983681649,
+        "v2": 0.9060979101059261
+      },
+      "add_www": {
+        "v1": 0.34576295448038935,
+        "v2": 0.9060979101059261
+      },
+      "use_https": {
+        "v1": 0.8164185513884913,
+        "v2": 0.9060979101059261
+      },
+      "article_path": {
+        "v1": 0.08166332665330661,
+        "v2": 0.8798310907529344
+      }
+    },
+    "future": {
+      "none": {
+        "v1": 0.8560394625819433,
+        "v2": 0.6961121568118388
+      },
+      "add_www": {
+        "v1": 0.6251703771013176,
+        "v2": 0.6961121568118388
+      },
+      "use_https": {
+        "v1": 0.9358083987797754,
+        "v2": 0.6961121568118388
+      },
+      "article_path": {
+        "v1": 0.07236970208346856,
+        "v2": 0.6830012332056857
+      }
+    }
+  },
+  "features": 33,
+  "test": {
+    "v1": {
+      "n": 26830,
+      "caught": 0.817348983681649,
+      "false_alarms": 0.7134857676154923,
+      "accuracy": 0.5629519194931047,
+      "roc_auc": 0.6167562582222864
+    },
+    "v2": {
+      "n": 26830,
+      "caught": 0.9060979101059261,
+      "false_alarms": 0.046196920205319646,
+      "accuracy": 0.9289601192694744,
+      "roc_auc": 0.9804452331768397
+    }
+  },
+  "future": {
+    "v1": {
+      "n": 28419,
+      "caught": 0.8560394625819433,
+      "false_alarms": 0.7612204119274516,
+      "accuracy": 0.5734191913860446,
+      "roc_auc": 0.6492769499397743
+    },
+    "v2": {
+      "n": 28419,
+      "caught": 0.6961121568118388,
+      "false_alarms": 0.04972333230863818,
+      "accuracy": 0.8124846053696471,
+      "roc_auc": 0.9260060476900054
+    }
+  },
+  "importance": [
+    {
+      "feature": "name_score",
+      "importance": 0.2867
+    },
+    {
+      "feature": "suffix_risk",
+      "importance": 0.1034
+    },
+    {
+      "feature": "sub_len",
+      "importance": 0.0815
+    },
+    {
+      "feature": "path_mixed_case",
+      "importance": 0.0529
+    },
+    {
+      "feature": "sub_hyphens",
+      "importance": 0.0388
+    },
+    {
+      "feature": "account_words_path",
+      "importance": 0.0368
+    },
+    {
+      "feature": "sub_digits",
+      "importance": 0.0283
+    },
+    {
+      "feature": "path_hyphens",
+      "importance": 0.0267
+    },
+    {
+      "feature": "account_words_host",
+      "importance": 0.0244
+    },
+    {
+      "feature": "sub_entropy",
+      "importance": 0.0223
+    },
+    {
+      "feature": "script_page",
+      "importance": 0.0216
+    },
+    {
+      "feature": "site_hyphens",
+      "importance": 0.0213
+    },
+    {
+      "feature": "sub_count",
+      "importance": 0.0202
+    },
+    {
+      "feature": "free_hosting",
+      "importance": 0.0193
+    },
+    {
+      "feature": "lookalike",
+      "importance": 0.0191
+    },
+    {
+      "feature": "punycode",
+      "importance": 0.0172
+    },
+    {
+      "feature": "site_digits",
+      "importance": 0.0168
+    },
+    {
+      "feature": "site_consonant_run",
+      "importance": 0.0159
+    },
+    {
+      "feature": "suffix_len",
+      "importance": 0.0142
+    },
+    {
+      "feature": "path_depth",
+      "importance": 0.0142
+    },
+    {
+      "feature": "path_len",
+      "importance": 0.013
+    },
+    {
+      "feature": "query_len",
+      "importance": 0.0126
+    },
+    {
+      "feature": "site_len",
+      "importance": 0.0123
+    },
+    {
+      "feature": "host_len",
+      "importance": 0.0117
+    },
+    {
+      "feature": "path_entropy",
+      "importance": 0.0116
+    },
+    {
+      "feature": "path_digits",
+      "importance": 0.0114
+    },
+    {
+      "feature": "query_params",
+      "importance": 0.011
+    },
+    {
+      "feature": "site_vowel_ratio",
+      "importance": 0.0102
+    },
+    {
+      "feature": "site_entropy",
+      "importance": 0.0091
+    },
+    {
+      "feature": "ip_host",
+      "importance": 0.0083
+    },
+    {
+      "feature": "percent_codes",
+      "importance": 0.0071
+    },
+    {
+      "feature": "has_port",
+      "importance": 0.0
+    },
+    {
+      "feature": "has_at",
+      "importance": 0.0
+    }
+  ]
+}

@@ -25,6 +25,58 @@ function cmHTML(title, sub, e) {
   </div>`;
 }
 
+// Headline card: the first models against the ones in use, on data neither was tuned on.
+function currentModelsHTML({ url, email }) {
+  const mono = (v) => (v === undefined ? '—' : `<span class="mono">${pct(v, 1)}</span>`);
+  const rows = [];
+  if (url) {
+    rows.push({ name: 'Links · sites never seen in training', v1: url.test.v1, v2: url.test.v2 });
+    rows.push({ name: 'Links · sites first reported from July 2026', v1: url.future.v1, v2: url.future.v2 });
+    rows.push({ name: 'Links · disguised with www., https and an article path', v1: { caught: url.attacks.test.article_path.v1 }, v2: { caught: url.attacks.test.article_path.v2 } });
+  }
+  if (email?.collections) {
+    rows.push({ name: 'Emails · original test set, text and links combined', v1: email.fused_original_test.v1, v2: email.fused_original_test.v2 });
+    rows.push({ name: 'Emails · TREC 2007', ...email.collections.TREC_07 });
+    rows.push({ name: 'Emails · Nazario phishing', ...email.collections.Nazario });
+  }
+  if (!rows.length) return '';
+  const db = email?.distilbert;
+  const names = { original: 'original test', CEAS_08: 'CEAS 2008', TREC_07: 'TREC 2007', Nazario: 'Nazario' };
+  return `<section class="card" aria-label="First version against current version">
+      <div class="card-head"><span class="card-title">First version against current version</span><span class="card-note">caught = phishing flagged · false alarms = legitimate flagged</span></div>
+      ${tableHTML({
+        clickable: false,
+        columns: [
+          { key: 'name', label: 'Test' },
+          { key: 'a', label: 'First: caught', align: 'right', render: (r) => mono(r.v1.caught) },
+          { key: 'b', label: 'Now: caught', align: 'right', render: (r) => mono(r.v2.caught) },
+          { key: 'c', label: 'First: false alarms', align: 'right', render: (r) => mono(r.v1.false_alarms) },
+          { key: 'd', label: 'Now: false alarms', align: 'right', render: (r) => mono(r.v2.false_alarms) },
+        ],
+        rows,
+      })}
+      <p class="card-hint mt-3">Try to break them yourself in <a class="link-btn" href="#/lab">Fool the AI</a>.</p>
+    </section>
+    ${
+      db
+        ? `<section class="card" aria-label="DistilBERT comparison">
+      <div class="card-head"><span class="card-title">TF-IDF against DistilBERT</span><span class="card-note">same ${fmtNum(db.setup.train_emails)} training emails for both · benchmark only</span></div>
+      ${tableHTML({
+        clickable: false,
+        columns: [
+          { key: 'name', label: 'Tested on' },
+          { key: 'a', label: 'TF-IDF: caught', align: 'right', render: (r) => mono(r.t.recall) },
+          { key: 'b', label: 'DistilBERT: caught', align: 'right', render: (r) => mono(r.d.recall) },
+          { key: 'c', label: 'TF-IDF: false alarms', align: 'right', render: (r) => mono(r.t.fpr) },
+          { key: 'd', label: 'DistilBERT: false alarms', align: 'right', render: (r) => mono(r.d.fpr) },
+        ],
+        rows: Object.keys(names).map((k) => ({ name: names[k], t: db.tfidf[k], d: db.distilbert[k] })),
+      })}
+    </section>`
+        : ''
+    }`;
+}
+
 export async function modelView(root) {
   root.innerHTML = `
     <div class="view-lead">
@@ -35,7 +87,7 @@ export async function modelView(root) {
     </div>
     <div data-body><span class="skel skel-card" style="height:300px"></span></div>`;
 
-  const report = await api.get('/api/model/report');
+  const [report, evidence] = await Promise.all([api.get('/api/model/report'), api.get('/api/lab/evidence').catch(() => ({}))]);
   const m = report.metrics || {};
   const fusedTest = m.fusion?.test || {};
   const fusedVal = m.fusion?.validation || {};
@@ -103,6 +155,8 @@ export async function modelView(root) {
     .join('');
 
   root.querySelector('[data-body]').innerHTML = `
+    ${currentModelsHTML(evidence)}
+    <div class="block-title mt-3">First version, as submitted</div>
     ${tiles}
 
     <section class="card" aria-label="Model comparison">
@@ -149,7 +203,7 @@ export async function modelView(root) {
       <section class="card" aria-label="Top TF-IDF words">
         <div class="card-head">
           <span class="card-title">Top TF-IDF words · logistic-regression coefficients</span>
-          <span class="card-note">top 12 each way · top_tfidf_words.csv</span>
+          <span class="card-note">top 12 each way · model now in use</span>
         </div>
         <div class="eyebrow mb-2">Toward phishing (+)</div>
         <div data-words-phish></div>
@@ -158,11 +212,10 @@ export async function modelView(root) {
       </section>
       <section class="card" aria-label="URL feature importance">
         <div class="card-head">
-          <span class="card-title">URL feature importance · all 27 features</span>
-          <span class="card-note">gain importance · url_feature_importance.csv</span>
+          <span class="card-title">URL feature importance · model now in use</span>
+          <span class="card-note">gain importance</span>
         </div>
         <div data-url-imp></div>
-        <p class="card-hint mt-3">Includes the two proposal features added in fix #1: <span class="mono">at_symbol_count</span> (“@”) and <span class="mono">url_has_ipv4</span> (raw IP host). Low gain does not mean unused — trees can split on a feature rarely.</p>
       </section>
     </div>
 

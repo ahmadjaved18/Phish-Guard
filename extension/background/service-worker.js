@@ -1,7 +1,7 @@
 // PhishGuard service worker: all API calls, verdict cache, warning-page data, context menus, badge.
 import { apiFetch } from '../lib/api.js';
 
-const DEFAULT_SETTINGS = { apiBase: 'http://127.0.0.1:8000', linkGuard: true };
+const DEFAULT_SETTINGS = { apiBase: 'http://127.0.0.1:8000', linkGuard: true, gmailCheck: false };
 const CACHE_TTL_MS = 60_000;
 const cache = new Map();
 
@@ -105,6 +105,19 @@ async function handleScanEmail(msg) {
     const res = await apiFetch(settings.apiBase, '/api/score/email', { method: 'POST', body });
     setBadge(true);
     return { ok: true, res };
+  } catch (err) {
+    if (err.offline) setBadge(false);
+    return { ok: false, offline: !!err.offline, error: err.message };
+  }
+}
+
+// Gmail banner: scored by the endpoint that stores nothing.
+async function handlePeekEmail(msg) {
+  const settings = await getSettings();
+  if (!settings.gmailCheck) return { ok: false, error: 'Gmail check is off' };
+  try {
+    const body = { subject: msg.subject || null, text: msg.text, links: msg.links || [] };
+    return { ok: true, res: await apiFetch(settings.apiBase, '/api/lab/email', { method: 'POST', body }) };
   } catch (err) {
     if (err.offline) setBadge(false);
     return { ok: false, offline: !!err.offline, error: err.message };
@@ -223,6 +236,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return handleScanUrl(msg);
       case 'SCAN_EMAIL':
         return handleScanEmail(msg);
+      case 'PEEK_EMAIL':
+        return handlePeekEmail(msg);
       case 'GET_STATUS':
         return handleStatus();
       case 'REPORT':

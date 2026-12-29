@@ -1,6 +1,6 @@
 // Full-page interstitial for warn / blocked variants + on-demand result pages from the context menu.
 import {
-  esc, gaugeHTML, riskBand, bandChipClass, fx, pct, actionLabel, chipClassForAction, SUGGESTED_LABELS, MODE_LABELS,
+  esc, gaugeHTML, riskBand, bandChipClass, fx, pct, riskFormula, actionLabel, chipClassForAction, SUGGESTED_LABELS, MODE_LABELS,
   contribHTML, textSignalItems, featureItems, reasonsListHTML, errorNoteHTML, truncateMiddle,
 } from '../lib/ui.js';
 
@@ -263,9 +263,7 @@ function renderResult(payload) {
         </table>
       </section>`
     : '';
-  const formula = res.has_link
-    ? `risk = ${fx(res.w, 2)} × p_text ${fx(res.p_text, 4)} + ${fx(1 - res.w, 2)} × p_url ${fx(res.p_url, 4)} = ${fx(res.risk, 4)}`
-    : `no link → risk = p_text = ${fx(res.p_text, 4)}`;
+  const formula = riskFormula(res, 'email');
   mainEl.innerHTML = `
     <section class="hero">
       <div class="hero-kicker"><span class="chip">Context-menu scan · email text</span>${chipsHTML(res, th, q)}</div>

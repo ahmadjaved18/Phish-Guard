@@ -14,7 +14,15 @@ DB_PATH = Path(os.environ.get("PHISHGUARD_DB", str(VAR_DIR / "phishguard.db")))
 
 # Fusion weight chosen on validation in the notebook (w = 0.80).
 W_TEXT = 0.80
-MODEL_VERSION = "phishguard-1.0 | text LR + URL XGBoost | w=0.80"
+
+# Which model scores clicked links: "v2" (outputs/url_v2_metrics.json) or "v1", the original submission.
+URL_MODEL = os.environ.get("PHISHGUARD_URL_MODEL", "v2")
+# Which model reads email text: "v2" (outputs/email_generalisation.json) or "v1", the original submission.
+TEXT_MODEL = os.environ.get("PHISHGUARD_TEXT_MODEL", "v2")
+MODEL_VERSION = f"phishguard-2.0 | text LR {TEXT_MODEL} + URL XGBoost {URL_MODEL} | w=0.80"
+
+# An email that links to a lookalike of a known brand scores at least this much, however harmless its text reads.
+LOOKALIKE_EMAIL_FLOOR = 0.90
 
 DEFAULT_THRESHOLD = 0.50
 DEFAULT_QUARANTINE_THRESHOLD = 0.75

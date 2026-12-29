@@ -2589,3 +2589,11 @@ table.data td.right {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Fool the AI */
+.lab-seg { align-self: flex-start; }
+[data-pane]:not([hidden]) { display: flex; flex-direction: column; gap: var(--s4); }
+.lab-input { font-size: 15px; height: 44px; }
+.lab-verdict { display: flex; gap: var(--s5); align-items: flex-start; flex-wrap: wrap; }
+.lab-verdict .verdict-info { flex: 1 1 220px; min-width: 0; }
+.lab-url { overflow-wrap: anywhere; white-space: normal; }
