@@ -11,14 +11,22 @@ PhishGuard detects phishing links and emails with machine learning and explains 
 - **Link guard.** The extension scores the links you click that lead to another website, and can warn you or block the page.
 - **Lookalike detection.** It recognises imitations of 41 brands and names the real site: `paypa1.com` imitates `paypal.com`. The list includes JazzCash, Easypaisa and Meezan Bank.
 - **Email scoring.** The words of an email and the links inside it are scored separately, then combined.
+- **Email file check.** Drop in a saved `.eml` file to check the sender, reply address, hidden links and attachments as well as the wording.
+- **QR codes.** Read a code from a picture or your webcam and score the link inside it before you open it.
+- **Page check.** One click in the extension checks the links on the current page that lead to other websites and outlines the suspicious ones.
 - **Explanations.** Every score shows the words or link features that raised or lowered it.
 - **Fool the AI.** Disguise a link or rewrite an email and watch the score change as you type.
+- **You vs the AI.** Guess whether ten real links are phishing, then compare your score with the model's.
 - **Three modes.** Monitor only records, warn shows a warning page, and quarantine blocks links and holds emails for review.
 - **Gmail check.** An optional verdict above each email you open. It is off by default.
 
 | Dashboard | Warning page |
 |---|---|
 | ![Dashboard overview](docs/images/overview.png) | ![Warning page for a fake PayPal link](docs/images/warning.png) |
+
+| Email file check | You vs the AI |
+|---|---|
+| ![A fake PayPal email file with its warning signs listed](docs/images/email-file.png) | ![A round of the You vs the AI game](docs/images/you-vs-ai.png) |
 
 ## Quick start
 
@@ -40,7 +48,9 @@ Then open <http://127.0.0.1:8000>. The repository includes the trained models an
 
 1. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the `extension/` folder.
-3. Pin PhishGuard. Click its icon to scan a link or email, or right-click a link or selected text.
+3. Pin PhishGuard. Click its icon to scan a link, an email or the current page, or right-click a link or selected text.
+
+After updating PhishGuard, press the reload button on its card in the extensions page.
 
 PhishGuard starts in monitor mode, which never interrupts browsing. To see the warning page, open **Settings** in the dashboard and switch to **Warn**.
 
@@ -111,6 +121,7 @@ On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 - The link model misses about 30% of phishing on the newest websites, and wrongly flags about 5% of legitimate links outside the well-known sites.
 - It reads only the address. It cannot recognise a phishing page hosted on a genuine service such as Google Docs.
 - The email models were trained mostly on older English emails.
+- The email file check does not scan what is inside attachments. It relies on sender checks recorded in the file, which a sender could forge if the receiving server added none.
 - The Gmail check was tested on a mock page, not on a live account.
 - The service has no login. It is a prototype for one user, so keep it on `127.0.0.1`.
 - If the service is off or slow, the extension lets links open normally.

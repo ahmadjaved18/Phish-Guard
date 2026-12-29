@@ -44,6 +44,14 @@ This is only a comparison. PhishGuard does not use DistilBERT.
 
 `notebooks/PhishGuard_Colab.ipynb` downloads its own datasets and reproduces the first version's models, metrics and figures. Upload it to [Google Colab](https://colab.research.google.com) and choose **Runtime → Run all**.
 
+## Links for the You vs the AI game
+
+```bash
+python training/build_quiz.py
+```
+
+This writes `data/quiz_links.json`: 100 phishing and 100 legitimate links chosen at random from the test split, one per website. Links that are offensive, longer than 90 characters, not plain ASCII or partly hidden by the source are left out. On these 200 links the current model is right 188 times (94%).
+
 ## Datasets
 
 | Dataset | Used for | Source |
@@ -55,5 +63,7 @@ This is only a comparison. PhishGuard does not use DistilBERT.
 | `modern_urls.csv.gz`, legitimate | Current link model | [Hacker News](https://hn.algolia.com/api), [Common Crawl](https://commoncrawl.org), [Tranco](https://tranco-list.eu) |
 | CEAS 2008, TREC 2007, Nazario, Nigerian Fraud (not included) | Current email text model and its tests | [Phishing Email Curated Datasets](https://zenodo.org/records/8339691) (CC BY 4.0) |
 | Apache mailing lists (not included) | Email false-alarm test | [lists.apache.org](https://lists.apache.org) |
+
+QR codes are read with [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache-2.0), included in `dashboard/js/vendor/`.
 
 Each dataset remains under its owner's terms.

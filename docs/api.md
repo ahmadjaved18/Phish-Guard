@@ -12,6 +12,9 @@ There is no authentication. Invalid input returns `422`, and an unknown id retur
 | `POST /api/score/email` | Score an email and log the result |
 | `POST /api/lab/url` | Score a link with both model versions, without logging |
 | `POST /api/lab/email` | Score an email without logging |
+| `POST /api/lab/email-file` | Check an `.eml` file, without logging |
+| `POST /api/lab/urls` | Score up to 60 links together, without logging |
+| `GET /api/lab/quiz` | `n` random links (2 to 30, default 10) with answers and the model's verdict |
 | `GET /api/lab/evidence` | Measured results of both model versions |
 | `GET /api/events` | List and filter logged results |
 | `GET /api/events/{id}` | One result with its explanation |
@@ -73,6 +76,16 @@ curl -X POST http://127.0.0.1:8000/api/score/email \
 ```
 
 `text` is required. `subject` and `sender` are optional. The response also contains `p_text`, `text_signals` (the words that mattered most) and `links` (each link with its own score).
+
+## Check an email file
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/lab/email-file \
+  -H "Content-Type: message/rfc822" \
+  --data-binary @dashboard/assets/samples/fake-paypal.eml
+```
+
+The file can be up to 10 MB. `risk` covers the wording and links only. `findings` lists the other checks, each with a `level` of `danger`, `warn`, `info` or `ok`. `flagged` is true when the risk reaches the threshold or any finding is `danger`.
 
 ## Filter logged results
 

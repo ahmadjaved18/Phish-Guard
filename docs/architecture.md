@@ -7,7 +7,7 @@ PhishGuard is one FastAPI process on `127.0.0.1:8000`. It loads the trained mode
 | `service/ml/` | Feature extraction, models, lookalike rule, score fusion, explanations |
 | `service/routers/` | HTTP endpoints, listed in [api.md](api.md) |
 | `service/repositories/` | Database reads and writes |
-| `dashboard/` | Eight-page web interface, served by the same process |
+| `dashboard/` | Nine-page web interface, served by the same process |
 | `extension/` | Link guard, warning page, popup, options and Gmail check |
 
 ## Scoring a link
@@ -34,6 +34,25 @@ The brand rule catches swapped letters (`paypa1.com`), Cyrillic letters, one-let
 
 The email link model still comes from the first version.
 
+## Checking an email file
+
+An `.eml` file holds more than the words. Plain rules in `service/ml/email_file.py` check it, and the wording and links are scored as above. These checks do not change the risk score; they are listed beside it.
+
+| Check | Result |
+|---|---|
+| Sender's domain imitates a brand | Danger |
+| Sender name displays a different email address | Danger |
+| Sender name mentions a brand the address does not belong to | Warning |
+| Replies go to a different site | Warning |
+| DMARC failed | Danger |
+| SPF or DKIM failed, with no DMARC result | Warning |
+| Link text shows one site but opens another | Danger for a known brand, otherwise a warning |
+| Attachment is a program | Danger |
+| Attachment type can hide code, such as `.html` or `.docm` | Warning |
+| Password box inside the email | Danger |
+
+When an email has an HTML version, that version is judged, because it is what mail apps show. Only the top `Authentication-Results` header is trusted, since a sender can add lower ones.
+
 ## Explanations
 
 The reasons come from the model's own numbers. For links they are XGBoost's per-feature contributions. For emails they are each word's coefficient multiplied by its TF-IDF weight.
@@ -53,6 +72,7 @@ The default thresholds are 0.50 for detection and 0.75 for quarantine. Both can 
 - The link guard checks normal left-clicks that lead to another website, including links that open a new tab. It skips downloads, clicks with a modifier key, and links within the same site.
 - It runs after the page's own click handling, so sites that handle their own links keep working.
 - Requests time out after 1.5 seconds. If the service is off or slow, the link opens normally.
+- **This page** in the popup sends up to 60 links that lead to other websites to the service and outlines the flagged ones.
 - Verdicts are cached for 60 seconds and checked again against the current mode and thresholds.
 - The Gmail check is off by default. It scores each email you open and shows the verdict above it.
 
@@ -64,7 +84,8 @@ Users can report a wrong verdict from the popup or the warning page. Reports sta
 
 - Links and emails are sent only to the service on the same computer.
 - The full body of an email is stored only if it is quarantined. For other scanned emails, the database keeps the subject, sender, links and first 200 characters.
-- The Gmail check and the Fool the AI page store nothing.
+- The Gmail check, page check, email file check, Fool the AI and You vs the AI store nothing.
+- QR pictures and the webcam are read inside the browser. Only the link found is sent to the service.
 - The service has no login. It answers only to `127.0.0.1` and `localhost`, and other websites cannot read its responses.
 
 ## Configuration
