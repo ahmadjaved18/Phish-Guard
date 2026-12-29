@@ -1,85 +1,123 @@
-# PhishGuard — AI-Based Phishing Detection System (AI course project)
+# PhishGuard
 
-**Course:** Artificial Intelligence · **6th Semester (3M)** · **Group 3**
+PhishGuard detects phishing links and emails with machine learning and explains each decision. It has three parts: a local scoring service, a dashboard for reviewing what was caught, and a Chrome/Edge extension that checks a link before you open it. Everything runs on your own computer.
 
-| # | Name | Roll No |
-|---|---|---|
-| 1 | Mashhood Khan | S24BSEEN1M01145 |
-| 2 | Ahmad Javed | S24BSEEN1M01140 |
-| 3 | Abdul Moeez Mughal | S24BSEEN1M01152 |
-| 4 | Muhammad Irfan | S24BSEEN1M01128 |
-| 5 | Muhammad Arsalan Khalid | S24BSEEN1M01147 |
+![A fake PayPal link, disguised to look harmless, scored by both model versions](docs/images/fool-the-ai.png)
 
-**Final report:** [`report.md`](report.md) — problem, datasets, methodology, results, system implementation, deviations from the proposal, limitations and future work.
+*The Fool the AI page. The same disguised link gets 3% from our first model and 100% from the current one.*
 
-## What changed in version 2
+## Features
 
-- **New link model.** The first one mostly checked for `www.`. The new one is tested on websites it never saw: 90.6% of phishing links caught with 4.6% false alarms (first version: 81.7% and 71.3%).
-- **Lookalike detection** names the imitated brand (`paypa1.com` imitates PayPal), including Pakistani services.
-- **New email text model**, trained on more collections.
-- **Fool the AI** page: disguise a link or email and compare the models live.
-- **Gmail check** (optional, off by default) in the extension's options.
+- **Link guard.** The extension scores the links you click that lead to another website, and can warn you or block the page.
+- **Lookalike detection.** It recognises imitations of 41 brands and names the real site: `paypa1.com` imitates `paypal.com`. The list includes JazzCash, Easypaisa and Meezan Bank.
+- **Email scoring.** The words of an email and the links inside it are scored separately, then combined.
+- **Explanations.** Every score shows the words or link features that raised or lowered it.
+- **Fool the AI.** Disguise a link or rewrite an email and watch the score change as you type.
+- **Three modes.** Monitor only records, warn shows a warning page, and quarantine blocks links and holds emails for review.
+- **Gmail check.** An optional verdict above each email you open. It is off by default.
 
-Details and all results: `report.md`, Section 6. To run the first models instead, set `PHISHGUARD_URL_MODEL=v1` and `PHISHGUARD_TEXT_MODEL=v1` before starting the service.
-
-## What is in this project
-
-| Path | Description |
+| Dashboard | Warning page |
 |---|---|
-| `report.md` | Final project report (Group 3) |
-| `README.md` | This file — setup and run instructions |
-| `install.bat` | Windows one-click setup: creates `.venv` (if missing) and installs `requirements.txt` |
-| `launcher.bat` | Windows one-click start: launches the service and opens the dashboard in the browser |
-| `requirements.txt` | Pinned Python packages for `.venv` (base ML + fastapi/uvicorn) |
-| `service/` | FastAPI model service: hard-ported ML (`ml/`), SQLite repositories (`repositories/`), API routers (`routers/`), static dashboard mount |
-| `dashboard/` | "Signal Room" admin dashboard — vanilla ES modules, hand-written CSS, inline SVG charts, self-hosted fonts (no npm/CDN/build step) |
-| `extension/` | Chrome/Edge Manifest V3 extension — service worker, link guard, warning/blocked page, popup scanner, options, generated icons |
-| `outputs/` | Verified model artifacts: `models/` (joblib + `url_features.json`), `metrics.json`, results tables, explanation examples, figures |
-| `training/` | Scripts that build the version 2 datasets and train its models |
-| `tests/` | Automated tests: `pip install -r requirements-dev.txt`, then `python -m pytest` |
-| `notebooks/PhishGuard_Colab.ipynb` | Base ML pipeline notebook (version 1) (email + URL + fusion + figures + zip) |
-| `data/` | Cached public datasets: `Phishing_Email.csv`, `raw_data.csv`, `uci_phishing.csv`, `url_feature_extraction.py` (~67 MB; used by the notebook; the service only reads them, never writes) |
-| `var/phishguard.db` | Included clean demo database (240 real-scored demo emails, 30 quarantined pending review, 0 feedback, phase `monitor`, thresholds 0.50 / 0.75) |
+| ![Dashboard overview](docs/images/overview.png) | ![Warning page for a fake PayPal link](docs/images/warning.png) |
 
-**Not included in the submission archive** (kept in the development workspace): `.venv/` (local virtual environment), `docs/` (working notes/plans), `scripts/` (development helpers: `seed_demo.py`, `verify_service.py`, `make_icons.py`, `build_notebook.py`, `run_notebook_local.py`), and the existing `outputs` zip archives.
+## Quick start
 
-## Run the system
+You need Python 3.12 or newer.
 
-**Windows quick start:** double-click **`install.bat`** once (creates `.venv` if needed and installs `requirements.txt`), then double-click **`launcher.bat`** (starts the service at `http://127.0.0.1:8000` and opens the dashboard in your browser). Keep the launcher window open while using PhishGuard; close it or press `Ctrl+C` to stop.
+**Windows:** double-click `install.bat` once, then `launcher.bat`.
 
-Manual start (PowerShell):
+**Linux and macOS:**
 
-```powershell
-# 1. start the local FastAPI service + dashboard (keep this terminal running)
-.venv\Scripts\python.exe -m uvicorn service.main:app --host 127.0.0.1 --port 8000
-#    dashboard → http://127.0.0.1:8000        API docs → http://127.0.0.1:8000/docs
-
-# 2. browser extension: chrome://extensions (or edge://extensions) → enable Developer mode →
-#    Load unpacked → select the extension/ folder → pin PhishGuard.
-#    Click the icon for the popup (Link / Email scan) or right-click a link / selected text.
+```bash
+git clone https://github.com/ahmadjaved18/Phish-Guard.git
+cd Phish-Guard
+./start.sh
 ```
 
-On a fresh machine without `.venv`, run `install.bat` (or manually `python -m venv .venv` then `.venv\Scripts\python.exe -m pip install -r requirements.txt`).
+Then open <http://127.0.0.1:8000>. The repository includes the trained models and a demo database of 240 scored emails, so there is something to see straight away.
 
-The pinned versions match the pickled models (Python 3.14, scikit-learn 1.10.0, xgboost 3.5.0, pandas 3.1.2, fastapi 0.168.4, uvicorn 0.58.0, ...). The service reads `outputs/` at runtime and never writes to it.
+**Browser extension** (the service must be running):
 
-### Notes
+1. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
+2. Choose **Load unpacked** and select the `extension/` folder.
+3. Pin PhishGuard. Click its icon to scan a link or email, or right-click a link or selected text.
 
-- The service binds **127.0.0.1 only** and has no login (single-admin local prototype). The browser extension needs the service running on `http://127.0.0.1:8000`; if it is offline or slow (1.5 s timeout), the link guard **fails open** and normal browsing continues.
-- Default phase is **monitor** (everything is scored and logged; links open normally). Switch phase (`monitor → warn → quarantine`) and thresholds in dashboard **Controls**; cached extension verdicts are revalidated against the active settings.
-- **Known limitation:** the link model still flags about 5% of legitimate links outside well-known sites and misses about 30% of newer attacks (see `report.md` §6 and §10). Keep the phase in **monitor** for everyday browsing.
-- Feedback from the extension/warning page lands in dashboard **Reports** as pending; admin verification produces verified labels; **Controls → Export verified CSV** downloads only verified labels. Nothing retrains automatically.
-- The included `var/phishguard.db` is a clean seeded demo database. Delete it while the service is stopped to reset to an empty database (the service recreates the schema on start), or use **Controls → Purge**.
+PhishGuard starts in monitor mode, which never interrupts browsing. To see the warning page, open **Settings** in the dashboard and switch to **Warn**.
 
-## Base ML pipeline (notebook)
+## Results
 
-- **Colab:** upload `notebooks/PhishGuard_Colab.ipynb` at https://colab.research.google.com → `Runtime → Run all` (~1–2 min). It downloads the datasets itself and produces `outputs/` + `phishguard_outputs.zip`.
-- **Local re-run (development workspace only, ~45 s):** `.venv\Scripts\python.exe scripts\run_notebook_local.py` (uses cached `data/`, rewrites `outputs/` + zip). Not needed to start the app.
+Our first link model scored 98% on its own test data, but it had mostly learned to check for `www.`. On links from other sources it flagged 71% of the legitimate ones. We rebuilt it with new data and tested it only on websites it had never seen.
 
-## Status
+| Links | Phishing caught: first | Phishing caught: now | False alarms: first | False alarms: now |
+|---|---|---|---|---|
+| Websites not seen in training (26,830 links) | 81.7% | **90.6%** | 71.3% | **4.6%** |
+| Websites first seen from July 2026 (28,419 links) | 85.6% | 69.6% | 76.1% | **5.0%** |
+| Unseen phishing disguised with `www.`, `https` and an article-style path | 8.2% | **88.0%** | not measured | not measured |
 
-Version 1 base pipeline done, verified locally and confirmed on Colab (identical numbers; 27 URL features including `@` symbol + IPv4): fused test accuracy **0.9753**, recall **0.9732**, FPR **0.0226**, ROC-AUC **0.9967** at threshold 0.50; FPR ≤ 1% operating point (threshold 0.62): recall 0.9372, FPR 0.0082.
+| Emails | Phishing caught: first | Phishing caught: now | False alarms: first | False alarms: now |
+|---|---|---|---|---|
+| Original test set, text and links | 97.2% | 97.9% | 2.1% | 3.1% |
+| CEAS 2008 | 79.9% | **99.2%** | 8.0% | **2.0%** |
+| TREC 2007 | 86.7% | **94.0%** | 9.0% | **0.6%** |
 
-**System layer built and verified:** FastAPI service on the same `.venv` with SQLite, 8-view Signal Room dashboard, MV3 browser extension (link guard, warning/blocked interstitial, popup scanner, options, context menus, feedback), deployment phases and verified-label CSV export. Verification: 103 service checks passed, dashboard + extension end-to-end walks passed with 0 console/page errors, clean 240-event demo DB.
+The current email model was trained on other emails from CEAS and TREC, and the first was not. The [report](report.md) covers the method, the DistilBERT comparison and the remaining results.
 
-**Deviations from the proposal** (different public datasets, DistilBERT as a benchmark only, FPR target missed at default threshold, verified-label export without automatic retraining, no mail-gateway/IMAP integration, URL-model bare-domain bias) are documented in `report.md` §9. Still deferred: live WHOIS/DNS features, attachments/multilingual/CNN.
+## How it works
+
+```mermaid
+flowchart LR
+    E[Browser extension] --> S[FastAPI service]
+    D[Dashboard] --> S
+    S --> L[Link model<br/>XGBoost + two rules]
+    S --> M[Email model<br/>TF-IDF + logistic regression<br/>combined with link scores]
+    L --> R[Risk 0–100%<br/>and reasons]
+    M --> R
+    R --> B[(SQLite)]
+```
+
+| Document | Contents |
+|---|---|
+| [Architecture](docs/architecture.md) | Components, scoring steps, modes, settings and privacy |
+| [API](docs/api.md) | Endpoints with examples |
+| [Training](docs/training.md) | Datasets and how to retrain the models |
+| [Report](report.md) | Full project report |
+
+## Project structure
+
+```
+service/      FastAPI service: models, rules, API and database
+dashboard/    Dashboard in plain JavaScript and CSS, no build step
+extension/    Chrome/Edge extension (Manifest V3)
+training/     Scripts that build the datasets and train the current models
+notebooks/    Notebook that trained the first version
+outputs/      Trained models, measured results and figures
+data/         Datasets
+tests/        Automated tests
+docs/         Documentation
+var/          Demo database
+```
+
+## Tests
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
+On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
+
+## Limitations
+
+- The link model misses about 30% of phishing on the newest websites, and wrongly flags about 5% of legitimate links outside the well-known sites.
+- It reads only the address. It cannot recognise a phishing page hosted on a genuine service such as Google Docs.
+- The email models were trained mostly on older English emails.
+- The Gmail check was tested on a mock page, not on a live account.
+- The service has no login. It is a prototype for one user, so keep it on `127.0.0.1`.
+- If the service is off or slow, the extension lets links open normally.
+
+## Team
+
+Group 3, Artificial Intelligence, 6th semester:
+Mashhood Khan, Ahmad Javed, Abdul Moeez Mughal, Muhammad Irfan and Muhammad Arsalan Khalid.
+
+Dataset sources and credits are listed in [docs/training.md](docs/training.md#datasets).

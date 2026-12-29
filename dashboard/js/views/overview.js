@@ -95,7 +95,7 @@ export async function overviewView(root, ctx) {
           ${leader('Active threshold', `${fx(threshold, 2)} · quarantine ${fx(q, 2)}`)}
           ${leader('Active phase', esc(modeLabel(settings.mode)))}
         </div>
-        <p class="card-hint mt-3">Read-only numbers from <span class="mono">outputs/metrics.json</span> (test split, n = ${fmtNum(fusedTest.n)} emails). Targets: recall &gt; 95%, FPR &lt; 1%.</p>
+        <p class="card-hint mt-3">Test results are the first version's, from <span class="mono">outputs/metrics.json</span> (n = ${fmtNum(fusedTest.n)} emails). The full evaluation compares both versions. Targets: recall &gt; 95%, FPR &lt; 1%.</p>
       </section>
     </div>
 

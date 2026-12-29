@@ -8,3 +8,4 @@ var/*.db-shm
 .codex/
 phishguard_outputs.zip
 data/emails_v2.csv.gz
+data/modern_urls_full.csv.gz

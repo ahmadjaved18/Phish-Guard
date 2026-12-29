@@ -15,7 +15,7 @@
 
 ## Abstract
 
-PhishGuard is an AI-based phishing detection system that scores both email text and URLs and combines the two signals into a single phishing risk score (0–100%) with an explanation of the decision. The system uses a two-branch machine-learning design: a TF-IDF + Logistic Regression model for email text and an XGBoost model over 27 URL-string features for links, combined by weighted late fusion (`w = 0.80`). On the untouched test split, the fused model reaches **97.53% accuracy, 97.32% recall, 2.26% false-positive rate and ROC-AUC 0.9967** at threshold 0.50. A validation-selected operating point for ≤ 1% FPR (threshold 0.62) gives 93.72% recall and 0.82% FPR; both operating points are reported honestly. Beyond the models, a full working prototype was built: a local FastAPI service with SQLite logging, a 8-view administrator dashboard, a Chrome/Edge Manifest V3 browser extension (link guard, warning/blocked pages, popup scanner), deployment phases (monitor → warn → quarantine), and a feedback loop that exports only administrator-verified labels for future retraining. Testing on data from other sources then showed that these figures were too optimistic: the URL model had largely learned to look for `www.`, and the text model caught fewer phishing emails from collections it had not seen. Section 6 describes how we found this and the second version that replaces both models. On 26,830 links from websites absent from its training data, the second URL model catches 90.6% of phishing links with 4.6% false alarms, against 81.7% and 71.3% for the first. Deviations from the proposal are documented in Section 9.
+PhishGuard is an AI-based phishing detection system that scores both email text and URLs and combines the two signals into a single phishing risk score (0–100%) with an explanation of the decision. The system uses a two-branch machine-learning design: a TF-IDF + Logistic Regression model for email text and an XGBoost model over 27 URL-string features for links, combined by weighted late fusion (`w = 0.80`). On the untouched test split, the fused model reaches **97.53% accuracy, 97.32% recall, 2.26% false-positive rate and ROC-AUC 0.9967** at threshold 0.50. A validation-selected operating point for ≤ 1% FPR (threshold 0.62) gives 93.72% recall and 0.82% FPR; both operating points are reported honestly. Beyond the models, a full working prototype was built: a local FastAPI service with SQLite logging, an 8-view administrator dashboard, a Chrome/Edge Manifest V3 browser extension (link guard, warning/blocked pages, popup scanner), deployment phases (monitor → warn → quarantine), and a feedback loop that exports only administrator-verified labels for future retraining. Testing on data from other sources then showed that these figures were too optimistic: the URL model had largely learned to look for `www.`, and the text model caught fewer phishing emails from collections it had not seen. Section 6 describes how we found this and the second version that replaces both models. On 26,830 links from websites absent from its training data, the second URL model catches 90.6% of phishing links with 4.6% false alarms, against 81.7% and 71.3% for the first. Deviations from the proposal are documented in Section 9.
 
 ---
 
@@ -33,7 +33,7 @@ PhishGuard analyses every scanned email and every clicked link and produces a ph
 |---|---|
 | ML pipeline (`notebooks/PhishGuard_Colab.ipynb`, artifacts in `outputs/`) | Trains and evaluates the text model, URL model, fusion and benchmarks |
 | FastAPI service (`service/`) | Loads the saved models, scores URLs/emails, explains decisions, logs events and feedback in SQLite |
-| Administrator dashboard (`dashboard/`) | Overview, Quarantine review queue, Threat Intel, Reports, Model & Evaluation, Scan, Controls |
+| Administrator dashboard (`dashboard/`) | Overview, Quarantine review queue, Threat Intel, Reports, Model & Evaluation, Scan, Fool the AI, Controls |
 | Browser extension (`extension/`) | Link guard before opening links, warning/blocked interstitials, popup scanner, context menus, feedback |
 
 The service is local-first (`127.0.0.1:8000`), uses the existing `.venv` that matches the pickled models, and never writes to `outputs/` or `data/`.
@@ -44,8 +44,8 @@ The service is local-first (`127.0.0.1:8000`), uses the existing `.venv` that ma
 
 | Use | Dataset | Rows / details |
 |---|---|---|
-| Email text branch | `zefang-liu/phishing-email-dataset` (`Phishing_Email.csv`, Hugging Face) | 18,634 usable rows: 11,322 safe / 7,312 phishing |
-| URL-string branch + fusion link model | `raw_data.csv` from `dattatejaofficial/url-phishing-detection` | 253,098 raw `url,label` rows → 219,828 after exact-duplicate removal (112,836 legitimate / 106,992 phishing) |
+| Email text branch + fusion link model (links from its training emails) | `zefang-liu/phishing-email-dataset` (`Phishing_Email.csv`, Hugging Face) | 18,634 usable rows: 11,322 safe / 7,312 phishing |
+| URL-string branch | `raw_data.csv` from `dattatejaofficial/url-phishing-detection` | 253,098 raw `url,label` rows → 219,828 after exact-duplicate removal (112,836 legitimate / 106,992 phishing) |
 | UCI benchmark | `uci_phishing.csv` from `zhang-systems/phishing-detection` | 5,849 deduplicated rows (2,830 phishing / 3,019 legitimate), 30 features |
 
 ### 3.2 Cleaning, balancing and splits
@@ -175,6 +175,8 @@ We built `data/modern_urls.csv.gz` from sources that do not share one collection
 - **Phishing:** JPCERT/CC phishurl-list (2024 to September 2026), TweetFeed (December 2025 to December 2026) and OpenPhish (December 2026).
 - **Legitimate:** links posted to Hacker News (2024 to 2026), a random sample of the Common Crawl December 2026 index, and home pages from the Tranco ranking.
 
+The copy of this file in the repository leaves out the 262 OpenPhish links (0.1% of the data), because OpenPhish does not allow its feed to be redistributed. The results below were measured with them included.
+
 At most five links are kept per website. The splits are by website, so no website appears in two of them. A separate **later attacks** set holds websites first reported from July 2026 onward, with legitimate websites kept apart in the same way. This gives the date-based test that the first version could not have.
 
 ### 6.3 The second URL model
@@ -270,13 +272,13 @@ A bespoke "Signal Room" interface with no build step, no npm and no CDN — vani
 ### 7.3 Browser extension (`extension/`, Manifest V3)
 
 - Minimal permissions: `storage`, `contextMenus`, `activeTab`; host permissions for `http://127.0.0.1:8000/*` and `http://localhost:8000/*`; content script on http/https.
-- **Link guard:** content script checks plain left-clicks on links that leave the current website, including links that open a new tab (ignores modifier clicks, downloads and links within the same website). It acts after the page's own click handling, so websites that handle their own clicks keep working. It, asks the service worker, and navigates or opens the warning/blocked page. It fails open: if the API is down or slow (1.5 s fetch timeout, 1.8 s navigation failsafe), normal browsing continues.
+- **Link guard:** content script checks plain left-clicks on links that leave the current website, including links that open a new tab (ignores modifier clicks, downloads and links within the same website). It acts after the page's own click handling, so websites that handle their own clicks keep working. It then asks the service worker for a verdict and either follows the link or opens the warning/blocked page. It fails open: if the API is down or slow (1.5 s fetch timeout, 1.8 s navigation failsafe), normal browsing continues.
 - **All API calls** run in the service worker, with a 60 s verdict cache that is revalidated against the current phase and thresholds before reuse, and an "off" badge when offline.
 - **Warning / blocked interstitial** (`warning/`): editorial full-page design with risk dial, URL, reasons, contributions and actions. Warn variant offers "Go back" (primary) / "Continue anyway". Blocked (quarantine) variant hides the destination host until the user deliberately clicks "Ignore warning and continue (unsafe)" and then reveals the URL and "Open … anyway" button.
 - **Popup** (`popup/`): 360px card with Link tab (defaults to current tab URL when opened from the toolbar) and Email tab (subject + text), risk gauge, verdict, contributions, extracted links, Report phishing / Not phishing buttons, last 5 checks stored locally, phase chip and connection dot.
 - **Gmail check** (`content/gmail.js`, off by default): shows a verdict above each opened email. The text goes only to the local service and is not stored. It was tested on a mock page with Gmail's structure, not on a live account.
-- **Options** (`options/`): API base URL, link-guard toggle, test connection, privacy note.
-- **Context menus:** "Check link with PhishGuard" and "Check selected text as email with PhishGuard" open the result page. The optional Gmail/Outlook webmail inject helper was skipped (brittle DOM selectors; popup + context menu cover the workflow).
+- **Options** (`options/`): API base URL, link-guard toggle, Gmail check toggle, test connection, privacy note.
+- **Context menus:** "Check link with PhishGuard" and "Check selected text as email with PhishGuard" open the result page. There is no equivalent of the Gmail check for Outlook; the popup and context menu cover it.
 
 ### 7.4 Feedback loop and verified labels
 
@@ -288,17 +290,19 @@ The phase is persisted in SQLite and can be changed in Controls: **monitor** (de
 
 ### 7.6 Demo data and verification
 
-- `scripts/seed_demo.py` scores **240 real dataset emails through the real models** and inserts them with synthetic envelope metadata (sender, department, timestamps) marked `demo=1`; it replays monitor (79), warn (97) and quarantine (64) over 14 days, producing 79 logged, 60 warned, 30 quarantined and 71 delivered actions, with 30 emails in the quarantine review queue. The shipped `var/phishguard.db` is a clean seeded demo database.
-- `scripts/verify_service.py`: parity of text cleaning and 27 features with the notebook, model/fusion math, decision table, and HTTP API smoke tests on a throwaway DB — **103 checks passed**.
-- `tests/`: 36 automated tests for the lookalike rule, `www.` invariance, both model versions, the API and access from other websites, **all passed**. The `verify_service.py` checks above and the walks below were run on the first version; the link guard, Gmail check, Fool the AI page and warning page were tested again in Chromium for the second.
-- Playwright end-to-end walks: dashboard all 7 views (dark + Paper, scan, review → verified feedback → CSV export, threshold preset/validation, phase switch, palette, lightbox) and extension (popup link/email scans, reports, offline banner, options, warn/blocked pages, reveal, result page, link-guard clicks, offline fail-open, guard off) — **0 console/page errors**.
+- **Demo data:** a seeding script scored **240 real dataset emails through the first version's models** and inserted them with synthetic envelope metadata (sender, department, timestamps) marked `demo=1`. It replays monitor (79), warn (97) and quarantine (64) over 14 days, producing 79 logged, 60 warned, 30 quarantined and 71 delivered actions, with 30 emails in the quarantine review queue. `var/phishguard.db` in the repository is this database.
+- **First-version service checks:** parity of text cleaning and 27 features with the notebook, model/fusion math, decision table, and HTTP API smoke tests on a throwaway DB — **103 checks passed**.
+- `tests/`: 36 automated tests for the lookalike rule, `www.` invariance, both model versions, the API and access from other websites, **all passed**. The service checks above and the walks below were run on the first version; the link guard, Gmail check, Fool the AI page and warning page were tested again in Chromium for the second.
+- Playwright end-to-end walks: dashboard, all 7 views of the first version (dark + Paper, scan, review → verified feedback → CSV export, threshold preset/validation, phase switch, palette, lightbox) and extension (popup link/email scans, reports, offline banner, options, warn/blocked pages, reveal, result page, link-guard clicks, offline fail-open, guard off) — **0 console/page errors**.
 
 ## 8. How to Run the Prototype
 
-**Windows quick start:** double-click `install.bat` once (creates `.venv` if needed and installs `requirements.txt`), then double-click `launcher.bat` (starts the service at `http://127.0.0.1:8000` and opens the dashboard in the browser). Keep the launcher window open while using PhishGuard.
+**Windows:** double-click `install.bat` once (creates `.venv` if needed and installs `requirements.txt`), then double-click `launcher.bat` (starts the service at `http://127.0.0.1:8000` and opens the dashboard in the browser). Keep the launcher window open while using PhishGuard.
+
+**Linux and macOS:** run `./start.sh`, which does the same setup on first use, then open `http://127.0.0.1:8000`.
 
 ```powershell
-# or start manually from the extracted project folder
+# or start manually from the project folder
 .venv\Scripts\python.exe -m uvicorn service.main:app --host 127.0.0.1 --port 8000
 # dashboard → http://127.0.0.1:8000      API docs → http://127.0.0.1:8000/docs
 
@@ -306,17 +310,17 @@ The phase is persisted in SQLite and can be changed in Controls: **monitor** (de
 # Load unpacked → select the extension/ folder
 ```
 
-The `.venv` folder is not included in the submission archive; recreate it with `python -m venv .venv` and `.venv\Scripts\python.exe -m pip install -r requirements.txt` (or run `install.bat`). Python 3.14 and the pinned library versions match the pickled models. The included `data/` folder holds the cached public datasets, and `var/phishguard.db` already contains the 240-event demo data; delete it while the service is stopped to start from an empty database. Development helper scripts (`scripts/`) and working docs (`docs/`) are kept in the development workspace and are not part of the submission archive.
+Python 3.12 or newer is needed (the first version was developed on 3.14, and the tests also pass on 3.12). The pinned library versions match the saved models. `var/phishguard.db` already contains the 240-event demo data; delete it while the service is stopped to start from an empty database.
 
 ## 9. Deviations from the Proposal
 
-These points differ from `docs/proposal/AI_Report_Security_Phishing_Detection_updated.docx` and must be read as part of the results.
+These points differ from our original proposal and must be read as part of the results.
 
 1. **Datasets changed.** Used the combined public email CSV (`zefang-liu/phishing-email-dataset`) instead of Nazario + Enron + SpamAssassin. Used a URL-string dataset built from 253,098 raw URLs plus the UCI dataset evaluated separately with Random Forest, instead of extending UCI's 30 website features with fresh PhishTank/OpenPhish + Tranco data. No header, attachment, WHOIS, DNS or SSL features were used. The split is stratified 70/15/15 random; **no date-based split** was possible because the legitimate and phishing corpora do not overlap in time.
 2. **DistilBERT used as a benchmark only.** It was optional in the proposal. Section 6.5 compares it with TF-IDF + Logistic Regression, which the application keeps because it is fast, explains itself word by word and needs no GPU.
 3. **Targets not both met.** At threshold 0.50, recall is 97.32% ✅ but FPR is 2.26% ❌. At the validation-selected FPR ≤ 1% threshold (0.62), recall is 93.72% ❌ and FPR is 0.82% ✅. No test-set tuning was performed.
 4. **Feedback loop stops at verified labels.** Reports are reviewed by an administrator and exported as `export.csv`; **no automatic or periodic retraining happened yet**. The proposal's "reports feed back into training" is implemented up to the export of administrator-verified labels for future manual retraining.
-5. **No mail-gateway/IMAP integration or automatic Gmail/Outlook reading.** Scanning happens through the browser extension (link guard, popup, right-click selected text), the dashboard Scan view and the API. This fits the browser-extension + service prototype but not an enterprise mail flow.
+5. **No mail-gateway/IMAP integration.** Scanning happens through the browser extension (link guard, popup, right-click selected text, and the optional check of emails opened in Gmail), the dashboard Scan view and the API. This fits the browser-extension + service prototype but not an enterprise mail flow.
 6. **Final outcome metrics were not measured.** Average time from arrival to flagging and phishing incidents before/after deployment need a live deployment; the dashboard uses seeded demo rows (real model scores, synthetic envelope metadata) and test-set metrics.
 7. **Standalone URL model false-positive bias in the first version (fixed in the second, Section 6).** The first URL XGBoost model learned from its training data that `subdomain_count = 0` is a strong phishing signal. As a result, ordinary modern links without `www.` score near 1.0 in the popup: `discord.com/...` 1.000, `maxroll.gg/...` 0.993, `gemini.google.com/...` 0.974, `youtube.com/` 0.999, `github.com/` 0.999. Adding `www.` changes the score sharply (`discord.com` 1.000 → `www.discord.com` 0.306; `youtube.com` 0.999 → `www.youtube.com` 0.263), confirming the bias. Section 6 replaces this model. The second one still flags about 5% of legitimate links outside the well-known sites, so **monitor** remains the default phase.
 
@@ -324,7 +328,7 @@ These points differ from `docs/proposal/AI_Report_Security_Phishing_Detection_up
 
 - **Data limitations:** the email corpus is old and English-only; links are old-era (few HTTPS) while the external URL dataset is modern; link labels in the fusion link model are inherited from the email label; the external URL dataset's provenance is undocumented; public dataset licenses must be respected (reference/data use only).
 - **Model limitations:** FPR target missed at default threshold; fusion helps only emails with links (420 / 1,943 test emails); the second URL model misses about 30% of later attacks and wrongly flags about 5% of legitimate links; phishing hosted on genuine popular services cannot be recognised from the address, and such links were left out of the URL tests; the email link model is still the first version's; the lookalike rule knows only the brands on its list.
-- **System limitations:** local single-admin prototype with no login and no rate limiting; binds loopback only; extension host permission covers loopback port 8000 only; link guard ignores modifier clicks and fails open when the service is offline; no mail gateway/IMAP or webmail auto-read; purge is destructive; email-body storage only on quarantine is still sensitive data stored locally.
+- **System limitations:** local single-admin prototype with no login and no rate limiting; binds loopback only; extension host permission covers loopback port 8000 only; link guard ignores modifier clicks and fails open when the service is offline; no mail gateway/IMAP; the Gmail check is optional and untested on a live account; purge is destructive; email-body storage only on quarantine is still sensitive data stored locally.
 - **Privacy and ethics:** processing and storage stay on the user's machine; only clicked/scanned URLs and pasted email text are sent to the local service; minimum data is stored (full body only when quarantined); demo envelope metadata is synthetic and rows are marked `demo=1`; brand mentions are keyword heuristics and departments exist only in demo data (stated in the UI); retraining uses only administrator-verified labels (data-poisoning mitigation) and is never automatic.
 - **Unmeasured outcome metrics:** time-to-flag and before/after incident counts (Section 9, item 6).
 
@@ -333,7 +337,7 @@ These points differ from `docs/proposal/AI_Report_Security_Phishing_Detection_up
 1. **Refresh the URL model regularly.** Detection drops on later attacks (Section 6.3), so new phishing reports should be added on a schedule. The email link model should be retrained on modern links as well.
 2. **Manual retraining pipeline** that consumes `export.csv` verified labels, with evaluation gates and model versioning (never auto-retraining on unreviewed reports).
 3. **A stronger text model**, trained on a GPU with all emails and tested on collections it has not seen.
-4. **Integrations:** mail-gateway/IMAP plug-in and optional Gmail/Outlook webmail helper; richer browser coverage.
+4. **Integrations:** mail-gateway/IMAP plug-in and an Outlook webmail check; richer browser coverage.
 5. **More features:** header/reply-to/attachment analysis, multilingual support, SMS/messaging apps, website screenshot CNN.
 6. **Production hardening:** authentication, audit logs, rate limiting, HTTPS, deployment beyond localhost.
 
@@ -350,6 +354,4 @@ The most useful result came from doubting our own numbers. A model with 98% test
 - UCI benchmark dataset: `https://github.com/zhang-systems/phishing-detection` (`uci_phishing.csv`)
 - Second URL dataset: `https://github.com/JPCERTCC/phishurl-list`, `https://github.com/0xDanielLopez/TweetFeed`, `https://openphish.com`, `https://hn.algolia.com/api`, `https://commoncrawl.org` (CC-MAIN-2026-51), `https://tranco-list.eu`
 - Additional email collections: Phishing Email Curated Datasets, `https://zenodo.org/records/8339691` (CC BY 4.0); Apache list archives, `https://lists.apache.org`
-- Original proposal: `docs/proposal/AI_Report_Security_Phishing_Detection_updated.docx`
-- Full development notes and deviation record (development workspace only): `docs/context.md`, `docs/deviation-not-fully-matching.md`, `docs/proposal_vs_implementation.md`
-- Submission archive contents: `README.md`, `report.md`, `install.bat`, `launcher.bat`, `requirements.txt`, `service/`, `dashboard/`, `extension/`, `outputs/`, `notebooks/`, `data/`, `var/phishguard.db`
+- Project documentation: [`README.md`](README.md), [`docs/architecture.md`](docs/architecture.md), [`docs/api.md`](docs/api.md), [`docs/training.md`](docs/training.md)

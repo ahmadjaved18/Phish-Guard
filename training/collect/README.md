@@ -13,5 +13,6 @@
 
 `outputs/models/popular_sites.txt` is the first 5,000 names of the Tranco file, sorted.
 
-These are live lists, so a new download gives slightly different data. The dataset used in the report is
-`data/modern_urls.csv.gz`. Never open the phishing links it contains.
+These are live lists, so a new download gives slightly different data. The dataset behind the reported results is
+`data/modern_urls.csv.gz` plus 262 OpenPhish links, left out of the repository because OpenPhish does not allow its feed
+to be redistributed. Never open the phishing links in these files.

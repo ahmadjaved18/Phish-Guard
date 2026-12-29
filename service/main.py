@@ -32,7 +32,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="PhishGuard", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="PhishGuard", version="2.0.0", lifespan=lifespan)
     # No CORS headers on purpose: there is no login, so other websites must not be able to read this API.
     # The dashboard is same-origin and the extension has host_permissions, so neither needs them.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.ALLOWED_HOSTS)

@@ -59,7 +59,7 @@ function currentModelsHTML({ url, email }) {
     </section>
     ${
       db
-        ? `<section class="card" aria-label="DistilBERT comparison">
+        ? `<section class="card mt-4" aria-label="DistilBERT comparison">
       <div class="card-head"><span class="card-title">TF-IDF against DistilBERT</span><span class="card-note">same ${fmtNum(db.setup.train_emails)} training emails for both · benchmark only</span></div>
       ${tableHTML({
         clickable: false,
