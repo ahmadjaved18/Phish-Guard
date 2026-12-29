@@ -223,7 +223,18 @@ More data did not help automatically. Adding CEAS alone lowered detection on Naz
 
 ### 6.5 DistilBERT comparison
 
-@@BERT@@
+The proposal listed DistilBERT as optional. We compared it with TF-IDF + Logistic Regression on equal terms: both trained on the same 4,000 emails from the original training split, and both were tested on 500 emails each from four collections. Only the original split was represented in their training data.
+
+| Tested on | TF-IDF: caught | DistilBERT: caught | TF-IDF: false alarms | DistilBERT: false alarms | TF-IDF: ROC-AUC | DistilBERT: ROC-AUC |
+|---|---|---|---|---|---|---|
+| Original test split | 96.7% | 97.9% | 2.7% | 2.3% | 0.996 | 0.998 |
+| CEAS 2008 | 80.0% | 92.5% | 9.2% | 11.5% | 0.912 | 0.968 |
+| TREC 2007 | 85.2% | 94.5% | 7.2% | 10.2% | 0.956 | 0.982 |
+| Nazario phishing | 82.2% | 95.0% | none in set | none in set | n/a | n/a |
+
+On familiar emails the two are nearly equal. On the three unfamiliar collections DistilBERT catches 9 to 13 percentage points more phishing and has a higher ROC-AUC, but it also raises more false alarms at threshold 0.50. To run on a laptop without a GPU, it read only the first 128 tokens of each email and its lower four layers were not trained, so a full training run may do better. With 500 emails per collection, differences of two or three points are within chance.
+
+The application keeps TF-IDF. Trained on more collections (Section 6.4), it detects about as much or more on them with far fewer false alarms, and its explanation is exact for every word.
 
 ### 6.6 Trying it live
 
