@@ -1,0 +1,35 @@
+From: Campus Library <library@university.example>
+To: student@university.example
+Subject: Opening hours during the exam weeks
+Date: Mon, 14 Dec 2026 10:02:00 +0500
+Message-ID: <demo-2@university.example>
+Authentication-Results: mx.university.example; spf=pass
+ smtp.mailfrom=university.example; dkim=pass header.d=university.example;
+ dmarc=pass header.from=university.example
+X-Note: Made-up sample for the PhishGuard demo
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============8973041561232670602=="
+
+--===============8973041561232670602==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hello everyone,
+
+The library will stay open until 10 pm during the exam weeks. The group study=
+ rooms on the second floor can be reserved at the front desk. Thanks to every=
+one who sent questions about the reading list, the updated version is attache=
+d.
+
+Regards,
+Campus Library
+
+--===============8973041561232670602==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="reading-list.pdf"
+MIME-Version: 1.0
+
+ZGVtbw==
+
+--===============8973041561232670602==--
