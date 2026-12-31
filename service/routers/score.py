@@ -39,7 +39,7 @@ def score_email_record(
     # Demo subjects are cut from the body by the seeder, so scoring them would count those words twice.
     a = fusion.analyze_email(text if demo else fusion.with_subject(subject, text))
     sug, action = fusion.decide(a["risk"], {**st, "mode": mode_used})
-    reasons = fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], notes=a["notes"])
+    reasons = fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], not_scored=a["links_not_scored"], notes=a["notes"])
     event = events_repo.insert_event({
         "ts": ts, "source": source, "kind": "email", "subject": subject, "sender": sender,
         "department": department, "snippet": text[:200],

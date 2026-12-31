@@ -1,6 +1,8 @@
 .venv/
 __pycache__/
 *.pyc
+var/local.db
+var/*.part
 var/*.db-wal
 var/*.db-shm
 .agents/

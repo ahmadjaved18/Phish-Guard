@@ -29,6 +29,7 @@ requests==2.34.2
 requests-file==3.0.1
 scikit-learn==1.10.0
 scipy==1.18.1
+selectolax==1.0.2
 starlette==1.11.2
 threadpoolctl==3.8.0
 tldextract==5.4.0

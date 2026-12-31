@@ -50,7 +50,7 @@ Then open <http://127.0.0.1:8000>. The repository includes the trained models an
 2. Choose **Load unpacked** and select the `extension/` folder.
 3. Pin PhishGuard. Click its icon to scan a link, an email or the current page, or right-click a link or selected text.
 
-After updating PhishGuard, press the reload button on its card in the extensions page.
+After updating PhishGuard, press the reload button on its card in the extensions page. On Windows, also run `install.bat` again; `start.sh` installs new packages by itself.
 
 PhishGuard starts in monitor mode, which never interrupts browsing. To see the warning page, open **Settings** in the dashboard and switch to **Warn**.
 
@@ -104,7 +104,7 @@ outputs/      Trained models, measured results and figures
 data/         Datasets
 tests/        Automated tests
 docs/         Documentation
-var/          Demo database
+var/          Demo database, and your own scans in local.db (not in Git)
 ```
 
 ## Tests
@@ -121,7 +121,7 @@ On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 - The link model misses about 30% of phishing on the newest websites, and wrongly flags about 5% of legitimate links outside the well-known sites.
 - It reads only the address. It cannot recognise a phishing page hosted on a genuine service such as Google Docs.
 - The email models were trained mostly on older English emails.
-- The email file check does not scan what is inside attachments. It relies on sender checks recorded in the file, which a sender could forge if the receiving server added none.
+- The email file check does not scan what is inside attachments, and it recognises common ways of hiding text in an email, but not all of them. Text hidden by a style sheet is not noticed. It relies on sender checks recorded in the file, which a sender could forge if the receiving server added none.
 - The Gmail check was tested on a mock page, not on a live account.
 - The service has no login. It is a prototype for one user, so keep it on `127.0.0.1`.
 - If the service is off or slow, the extension lets links open normally.

@@ -199,7 +199,7 @@ export async function settingsView(root, ctx) {
       const scope = btn.dataset.purge;
       const confirmed = await modal({
         title: 'Purge local data?',
-        body: `<p>This permanently deletes <strong>${esc(purgeLabels[scope])}</strong> from <span class="mono">var/phishguard.db</span>. It cannot be undone.</p>
+        body: `<p>This permanently deletes <strong>${esc(purgeLabels[scope])}</strong> from <span class="mono wrap-any">${esc(system.db_path)}</span>. It cannot be undone.</p>
           <p class="mt-2">${scope === 'all' ? 'Events, reports and verified labels will be gone — the quarantine queue and CSV export become empty.' : scope === 'events' ? 'Feedback rows are kept, but their linked events will no longer exist.' : 'Events are kept; the CSV export and Reports page become empty.'}</p>`,
         confirmLabel: 'Purge',
         danger: true,

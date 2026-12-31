@@ -10,7 +10,10 @@ DATA_DIR = ROOT / "data"
 DASHBOARD_DIR = ROOT / "dashboard"
 
 VAR_DIR = Path(os.environ.get("PHISHGUARD_VAR_DIR", str(ROOT / "var")))
-DB_PATH = Path(os.environ.get("PHISHGUARD_DB", str(VAR_DIR / "phishguard.db")))
+# The demo database is part of the repository and is only read. Scans go into a private copy of it, which Git ignores.
+DEMO_DB = VAR_DIR / "phishguard.db"
+DB_PATH = Path(os.environ.get("PHISHGUARD_DB", str(VAR_DIR / "local.db")))
+COPY_DEMO = "PHISHGUARD_DB" not in os.environ
 
 # Fusion weight chosen on validation in the notebook (w = 0.80).
 W_TEXT = 0.80

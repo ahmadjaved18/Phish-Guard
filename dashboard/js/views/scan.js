@@ -112,6 +112,27 @@ export async function scanView(root, ctx) {
   const settings = store.get('settings') || (await api.get('/api/settings'));
   paintPlaceholder(resultHost);
 
+  // All tabs share one result panel. Only the newest scan may write to it.
+  let scanRun = 0;
+  function beginScan() {
+    const run = ++scanRun;
+    return () => run === scanRun;
+  }
+  async function loadExample(path, use, errEl) {
+    const isCurrent = beginScan();
+    resetError(errEl);
+    try {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      const blob = await res.blob();
+      if (isCurrent()) use(blob);
+    } catch {
+      if (!isCurrent()) return;
+      paintPlaceholder(resultHost);
+      showError(errEl, null, 'The example could not be loaded. Check that PhishGuard is running, then try again.');
+    }
+  }
+
   // ---------- URL ----------
   const urlForm = root.querySelector('[data-url-form]');
   const urlInput = root.querySelector('[data-url-input]');
@@ -135,13 +156,15 @@ export async function scanView(root, ctx) {
     resetError(urlError, urlInput);
     if (!url) return showError(urlError, urlInput, 'Enter a link to scan.');
     if (!/^https?:\/\/\S+$/i.test(url)) return showError(urlError, urlInput, 'Start the link with http:// or https://');
+    const isCurrent = beginScan();
     urlSubmit.disabled = true;
     urlSubmit.textContent = 'Scoring…';
     resultHost.innerHTML = '<section class="card"><span class="skel skel-card" style="height:220px"></span></section>';
     try {
       const res = await api.post('/api/score/url', { url, source: 'dashboard-scan' });
-      renderUrlResult(resultHost, res, settings);
+      if (isCurrent()) renderUrlResult(resultHost, res, settings);
     } catch (err) {
+      if (!isCurrent()) return;
       paintFailure(resultHost, err, () => scanUrl(url));
       showError(urlError, urlInput, err.message || 'Scan failed.');
     } finally {
@@ -173,6 +196,7 @@ export async function scanView(root, ctx) {
     const body = String(text || '').trim();
     resetError(emailError, emailText);
     if (!body) return showError(emailError, emailText, 'Paste the email text to scan.');
+    const isCurrent = beginScan();
     emailSubmit.disabled = true;
     emailSubmit.textContent = 'Scoring…';
     resultHost.innerHTML = '<section class="card"><span class="skel skel-card" style="height:220px"></span></section>';
@@ -181,8 +205,9 @@ export async function scanView(root, ctx) {
       const subj = String(subject || '').trim();
       if (subj) payload.subject = subj;
       const res = await api.post('/api/score/email', payload);
-      renderEmailResult(resultHost, res, settings);
+      if (isCurrent()) renderEmailResult(resultHost, res, settings);
     } catch (err) {
+      if (!isCurrent()) return;
       paintFailure(resultHost, err, () => scanEmail(body, subject));
       showError(emailError, emailText, err.message || 'Scan failed.');
     } finally {
@@ -207,19 +232,22 @@ export async function scanView(root, ctx) {
   // ---------- email file ----------
   const emlError = root.querySelector('[data-eml-error]');
   async function scanFile(file) {
+    const isCurrent = beginScan();
     resetError(emlError);
     resultHost.innerHTML = '<section class="card"><span class="skel skel-card" style="height:220px"></span></section>';
     try {
       if (file.size > 10 * 1024 * 1024) throw new Error('The file is larger than 10 MB.');
-      renderFileResult(resultHost, await api.upload('/api/lab/email-file', file, 'message/rfc822'), settings);
+      const res = await api.upload('/api/lab/email-file', file, 'message/rfc822');
+      if (isCurrent()) renderFileResult(resultHost, res, settings);
     } catch (err) {
+      if (!isCurrent()) return;
       paintPlaceholder(resultHost);
       showError(emlError, null, err.message || 'The file could not be read.');
     }
   }
   mountDropzone(root, 'eml', scanFile);
   root.querySelectorAll('[data-eml-example]').forEach((btn) =>
-    btn.addEventListener('click', async () => scanFile(await (await fetch(FILE_EXAMPLES[btn.dataset.emlExample].path)).blob()))
+    btn.addEventListener('click', () => loadExample(FILE_EXAMPLES[btn.dataset.emlExample].path, scanFile, emlError))
   );
 
   // ---------- QR code ----------
@@ -249,21 +277,26 @@ export async function scanView(root, ctx) {
     }
   }
   async function scanPicture(blob) {
+    const isCurrent = beginScan();
+    paintPlaceholder(resultHost); // an earlier verdict must not look like the answer for this picture
     endCamera();
     resetError(qrError);
     qrFound.hidden = true;
     try {
       const text = await readQrImage(blob);
+      if (!isCurrent()) return;
       if (text) useQrText(text);
       else showError(qrError, null, 'No QR code found. Try a sharper picture with the whole code in view.');
     } catch {
-      showError(qrError, null, 'That file could not be opened as a picture.');
+      if (isCurrent()) showError(qrError, null, 'That file could not be opened as a picture.');
     }
   }
   mountDropzone(root, 'qr', scanPicture);
-  root.querySelector('[data-qr-example]').addEventListener('click', async () => scanPicture(await (await fetch(QR_EXAMPLE)).blob()));
+  root.querySelector('[data-qr-example]').addEventListener('click', () => loadExample(QR_EXAMPLE, scanPicture, qrError));
   cameraBtn.addEventListener('click', async () => {
     if (!video.hidden) return endCamera();
+    beginScan();
+    paintPlaceholder(resultHost);
     resetError(qrError);
     qrFound.hidden = true;
     video.hidden = false;
@@ -300,6 +333,7 @@ export async function scanView(root, ctx) {
   tabbar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
+    beginScan(); // drops a scan that is still running on the other tab
     showTab(btn.dataset.tab);
     paintPlaceholder(resultHost);
     replaceQuery({ tab: btn.dataset.tab });
@@ -328,6 +362,7 @@ export async function scanView(root, ctx) {
     scanEmail(qText, qSubject);
   }
   return () => {
+    beginScan();
     endCamera();
     document.removeEventListener('paste', onPaste);
   };

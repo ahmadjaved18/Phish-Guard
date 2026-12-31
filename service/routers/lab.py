@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from .. import config
 from ..ml import fusion
-from ..ml.email_file import NotAnEmail, read_email_file
+from ..ml.email_file import NotAnEmail, read_email_file, sort_findings
+from ..ml.features import extract_urls
 from ..repositories import settings as settings_repo
 from ..schemas import _check_http_url
 
@@ -17,6 +18,8 @@ router = APIRouter(prefix="/api/lab", tags=["lab"])
 
 MAX_EMAIL_FILE = 10 * 1024 * 1024
 MAX_PAGE_LINKS = 60
+PIECE = 200_000  # characters scored at a time
+MAX_PIECES = 100
 
 
 class LabUrl(BaseModel):
@@ -63,7 +66,7 @@ def lab_email(payload: LabEmail):
     a = fusion.analyze_email(fusion.with_subject(payload.subject, payload.text), payload.links)
     return {"threshold": st["threshold"], "quarantine_threshold": st["quarantine_threshold"], "risk": a["risk"],
             "flagged": a["risk"] >= st["threshold"], "text_signals": a["text_signals"], "links": a["links"],
-            "reasons": fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], notes=a["notes"])}
+            "reasons": fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], not_scored=a["links_not_scored"], notes=a["notes"])}
 
 
 @router.post("/urls")
@@ -85,15 +88,29 @@ def lab_urls(payload: LabUrls):
 def _score_email_file(raw: bytes) -> dict:
     st = settings_repo.get_settings()
     mail = read_email_file(raw)
-    text = mail.pop("text")[:200_000]
-    hrefs = mail.pop("links")
-    a = fusion.analyze_email(fusion.with_subject(mail["subject"], text), hrefs)
+    text, full_text, parts = mail.pop("text"), mail.pop("full_text"), mail.pop("parts")
+    forwarded = mail.pop("forwarded")
+    links = [*extract_urls("\n".join([full_text, *(t for _, t in [*parts, *forwarded])])), *mail.pop("links")]
+    with_subject = lambda t: fusion.with_subject(mail["subject"], t)
+    versions = [with_subject(full_text[:PIECE])] if text and text != full_text else []
+    # A forwarded email is a whole message, so it counts like the outer one unless it is only a few words.
+    versions += [fusion.with_subject(subject, t[:PIECE]) for subject, t in forwarded[:MAX_PIECES] if len(t.split()) >= 20]
+    pieces = [fusion.with_subject(subject, t[i:i + PIECE]) for subject, t in [*parts, *forwarded] for i in range(0, len(t), PIECE)]
+    pieces += [with_subject(full_text[i:i + PIECE]) for i in range(PIECE, len(full_text), PIECE)]
+    if len(pieces) > MAX_PIECES:
+        mail["findings"] = sort_findings([*mail["findings"], {
+            "level": "warn", "title": "Unusually many parts", "detail": f"Only the first {MAX_PIECES} of {len(pieces)} parts were scored one by one."}])
+    a = fusion.analyze_email(with_subject((text or full_text)[:PIECE]), links, versions=versions, parts=pieces[:MAX_PIECES])
+    if a["links_not_scored"]:
+        count = len(a["links"])
+        mail["findings"] = sort_findings([*mail["findings"], {
+            "level": "info", "title": "Many links", "detail": f"{count} of {count + a['links_not_scored']} links were scored. The rest were only checked for brand imitations."}])
     model_flagged = a["risk"] >= st["threshold"]
     return {**mail, "threshold": st["threshold"], "quarantine_threshold": st["quarantine_threshold"], "risk": a["risk"],
             "model_flagged": model_flagged, "flagged": model_flagged or any(f["level"] == "danger" for f in mail["findings"]),
             "p_text": a["p_text"], "p_url": a["p_url"], "w": a["w"], "has_link": a["has_link"], "notes": a["notes"],
             "text_signals": a["text_signals"], "links": a["links"],
-            "reasons": fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], notes=a["notes"])}
+            "reasons": fusion.build_reasons(a["risk"], st["threshold"], text_signals=a["text_signals"], links=a["links"], not_scored=a["links_not_scored"], notes=a["notes"])}
 
 
 @router.post("/email-file")

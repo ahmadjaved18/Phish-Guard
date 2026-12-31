@@ -251,7 +251,7 @@ The trained models are packaged into a complete local-first application.
 - Hard port of notebook preprocessing and the 27-feature extractor (`service/ml/`), artifact loader that loads the saved joblib models once, feature order read from `outputs/models/url_features.json`. No retraining; `outputs/` and `data/` are read-only at runtime.
 - `PHISHGUARD_URL_MODEL` and `PHISHGUARD_TEXT_MODEL` select the first (`v1`) or second (`v2`, default) models.
 - Endpoints: `/api/lab/*` (scoring without logging), `/api/score/url`, `/api/score/email`, `/api/events` (search, kind/status/source/action/risk filters, sorting, paging), `/api/events/{id}`, `/api/events/{id}/review`, `/api/feedback`, `/api/feedback/export.csv`, `/api/stats/overview`, `/api/settings`, `/api/system`, `/api/model/report`, `/api/model/figures/{name}`, `/api/admin/purge`. Swagger UI at `/docs`.
-- **SQLite** (`var/phishguard.db`, stdlib `sqlite3`) stores events, feedback and settings. Every score is logged as an event with its source (`extension`, `extension-popup`, `dashboard-scan`, `seed`, `api`). Minimum-data rule: full email body is stored only when an email is actually quarantined; list endpoints omit bodies.
+- **SQLite** (`var/local.db`, first copied from the demo database `var/phishguard.db`; stdlib `sqlite3`) stores events, feedback and settings. Every score is logged as an event with its source (`extension`, `extension-popup`, `dashboard-scan`, `seed`, `api`). Minimum-data rule: full email body is stored only when an email is actually quarantined; list endpoints omit bodies.
 - Explanations returned by the API use real model math: top TF-IDF tokens with coefficient × TF-IDF (phishing and legitimate sides), per-link XGBoost contribution lists, and plain-language reasons generated from those numbers.
 - The service binds `127.0.0.1:8000` only and has no login (single-admin local prototype). It sends no cross-origin permission and rejects unknown host names, so other websites cannot read or change its data through the browser. The dashboard is served from the same origin.
 - Models load in the background at startup, so the first link check does not exceed the extension's 1.5 s limit. Email subjects are scored together with the body.
@@ -294,7 +294,7 @@ The phase is persisted in SQLite and can be changed in Settings: **monitor** (de
 
 - **Demo data:** a seeding script scored **240 real dataset emails through the first version's models** and inserted them with synthetic envelope metadata (sender, department, timestamps) marked `demo=1`. It replays monitor (79), warn (97) and quarantine (64) over 14 days, producing 79 logged, 60 warned, 30 quarantined and 71 delivered actions, with 30 emails in the quarantine review queue. `var/phishguard.db` in the repository is this database.
 - **First-version service checks:** parity of text cleaning and 27 features with the notebook, model/fusion math, decision table, and HTTP API smoke tests on a throwaway DB — **103 checks passed**.
-- `tests/`: 48 automated tests for the lookalike rule, `www.` invariance, both model versions, email files, the API and access from other websites, **all passed**. The service checks above and the walks below were run on the first version; the link guard, Gmail check, Fool the AI page and warning page were tested again in Chromium for the second, as were email files, QR codes (picture and simulated webcam), the page check and the You vs the AI game.
+- `tests/`: 178 automated tests for the lookalike rule, `www.` invariance, both model versions, email files, the API and access from other websites, **all passed**. The service checks above and the walks below were run on the first version; the link guard, Gmail check, Fool the AI page and warning page were tested again in Chromium for the second, as were email files, QR codes (picture and simulated webcam), the page check and the You vs the AI game.
 - Playwright end-to-end walks: dashboard, all 7 views of the first version (dark + Paper, scan, review → verified feedback → CSV export, threshold preset/validation, phase switch, palette, lightbox) and extension (popup link/email scans, reports, offline banner, options, warn/blocked pages, reveal, result page, link-guard clicks, offline fail-open, guard off) — **0 console/page errors**.
 
 ## 8. How to Run the Prototype
@@ -312,7 +312,7 @@ The phase is persisted in SQLite and can be changed in Settings: **monitor** (de
 # Load unpacked → select the extension/ folder
 ```
 
-Python 3.12 or newer is needed (the first version was developed on 3.14, and the tests also pass on 3.12). The pinned library versions match the saved models. `var/phishguard.db` already contains the 240-event demo data; delete it while the service is stopped to start from an empty database.
+Python 3.12 or newer is needed (the first version was developed on 3.14, and the tests also pass on 3.12). The pinned library versions match the saved models. `var/phishguard.db` contains the 240-event demo data and is copied to `var/local.db` on the first start; **Purge everything** in Settings empties the copy.
 
 ## 9. Deviations from the Proposal
 

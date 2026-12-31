@@ -36,14 +36,19 @@ export async function readQrImage(blob) {
 export async function readQrCamera(video, onText) {
   const jsQR = await reader();
   const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-  video.srcObject = stream;
-  await video.play();
   let timer = null;
   const stop = () => {
     clearInterval(timer);
     stream.getTracks().forEach((t) => t.stop());
-    video.srcObject = null;
+    if (video.srcObject === stream) video.srcObject = null; // a newer camera run may own the video by now
   };
+  try {
+    video.srcObject = stream;
+    await video.play();
+  } catch (err) {
+    stop(); // the caller never gets `stop`, so switch the camera off here
+    throw err;
+  }
   timer = setInterval(() => {
     if (!video.videoWidth) return;
     const text = decode(jsQR, video, video.videoWidth, video.videoHeight, 800);

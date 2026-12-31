@@ -28,7 +28,7 @@ The brand rule catches swapped letters (`paypa1.com`), Cyrillic letters, one-let
 ## Scoring an email
 
 1. The subject and body are cleaned and scored by TF-IDF with logistic regression, giving `p_text`.
-2. Up to 25 links are scored by a separate link model trained on links from emails. The highest score is `p_url`.
+2. Up to 25 links are scored by a separate link model trained on links from emails. The highest score is `p_url`. Every link, however many there are, is checked against the brand rule.
 3. With links, risk is `0.80 × p_text + 0.20 × p_url`. Without links, risk is `p_text`.
 4. If a link imitates a known brand, risk is at least 0.90.
 
@@ -41,17 +41,21 @@ An `.eml` file holds more than the words. Plain rules in `service/ml/email_file.
 | Check | Result |
 |---|---|
 | Sender's domain imitates a brand | Danger |
-| Sender name displays a different email address | Danger |
-| Sender name mentions a brand the address does not belong to | Warning |
+| Sender name displays a different email address | Danger. A warning for "ali@a.example via Staff list" when DMARC passed |
+| Sender uses a brand's name, but the address is not on one of its known sites | Warning |
+| More than one sender address | Warning |
 | Replies go to a different site | Warning |
 | DMARC failed | Danger |
 | SPF or DKIM failed, with no DMARC result | Warning |
-| Link text shows one site but opens another | Danger for a known brand, otherwise a warning |
+| Link text shows one site but opens another | Warning. Danger when it shows a known brand and the email has another warning, such as a failed sender check. For a confirmed sender, a different reply address does not count |
+| A large part of the text is hidden | Warning |
 | Attachment is a program | Danger |
 | Attachment type can hide code, such as `.html` or `.docm` | Warning |
 | Password box inside the email | Danger |
 
-When an email has an HTML version, that version is judged, because it is what mail apps show. Only the top `Authentication-Results` header is trusted, since a sender can add lower ones.
+When an email has plain-text and HTML versions of the same message, the HTML one is judged, because it is what mail apps show. If some text is hidden, the email is scored with and without it, and the higher risk counts. The separate parts of an email, including forwarded emails inside it, are also scored one by one, so harmless text added to one part cannot lower the risk of another. Parts shorter than 40 words count only when the model is very sure.
+
+The HTML is read by an HTML5 parser (`selectolax`), so broken tags are understood the way a browser understands them. Common ways of hiding text with attributes and inline styles are recognised: `display:none`, zero size, text in the background colour, and text moved off the screen. Hiding through a style sheet is not. Only the top `Authentication-Results` header is trusted, since a sender can add lower ones.
 
 ## Explanations
 
@@ -97,6 +101,8 @@ Set these environment variables before starting the service.
 | `PHISHGUARD_URL_MODEL` | `v2` | Link model. `v1` is the first version |
 | `PHISHGUARD_TEXT_MODEL` | `v2` | Email text model. `v1` is the first version |
 | `PHISHGUARD_VAR_DIR` | `var/` | Folder for the database |
-| `PHISHGUARD_DB` | `var/phishguard.db` | Database file |
+| `PHISHGUARD_DB` | `var/local.db` | Database file |
 
-To start with an empty database, stop the service and delete `var/phishguard.db`. It is created again at the next start.
+`var/phishguard.db` is the demo database that comes with the project. On the first start it is copied to `var/local.db`, and everything you scan is stored in the copy. Scans that an earlier version stored in the demo file are moved to the copy at the same time. Git ignores the copy, but a zip of the folder includes it, so delete `var/local.db` before sharing the folder.
+
+To go back to the demo data, stop the service and delete `var/local.db`. For an empty database, use **Purge everything** in Settings.

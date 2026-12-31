@@ -54,13 +54,33 @@ def with_subject(subject: str | None, text: str) -> str:
     return f"{subject}\n{text}" if subject else text
 
 
-def analyze_email(text: str, extra_links: list[str] = ()) -> dict:
-    """Text score + every extracted link scored by the fusion link model (p_url = max)."""
-    p_text, signals = score_text(text)
+def _worst_text(versions: list[str], parts: list[str]) -> tuple[float, dict]:
+    """Highest text score. Short parts, such as a footer, score unreliably on their own and count only when the model is sure."""
+    best = max((score_text(t) for t in versions), key=lambda x: x[0])
+    for t in parts:
+        words = len(t.split())
+        if words < 8:
+            continue
+        found = score_text(t)
+        if found[0] > best[0] and (words >= 40 or found[0] >= 0.95):
+            best = found
+    return best
+
+
+def analyze_email(text: str, extra_links: list[str] = (), versions: list[str] = (), parts: list[str] = ()) -> dict:
+    """Text score + links scored by the fusion link model (p_url = max).
+
+    The model scores at most MAX_LINKS_PER_EMAIL links, brand imitations first. The lookalike rule checks every link.
+    `versions` are other readings of the whole email and `parts` are pieces of it. Added harmless text can lower the score of
+    the whole, so the highest text score counts.
+    """
+    p_text, signals = _worst_text([text, *versions], parts)
+    found = [(u, find_lookalike(u)) for u in dict.fromkeys([*extract_urls(text), *extra_links])]
+    found.sort(key=lambda x: x[1] is None)
     links = []
-    for u in list(dict.fromkeys([*extract_urls(text), *extra_links]))[: config.MAX_LINKS_PER_EMAIL]:  # shortcut: cap 25 links/email, upgrade if bulk scanning
+    for u, fake in found[: config.MAX_LINKS_PER_EMAIL]:
         p, explanation = score_link(u)
-        links.append({"url": u, "p": p, "explanation": explanation, "lookalike": find_lookalike(u)})
+        links.append({"url": u, "p": p, "explanation": explanation, "lookalike": fake})
     p_url = max((l["p"] for l in links), default=None)
     risk = fuse(p_text, p_url)
     fakes = [l["lookalike"] for l in links if l["lookalike"]]
@@ -72,6 +92,7 @@ def analyze_email(text: str, extra_links: list[str] = ()) -> dict:
         "p_url": p_url,
         "has_link": bool(links),
         "links": links,
+        "links_not_scored": len(found) - len(links),
         "text_signals": signals,
         "risk": risk,
         "notes": list(dict.fromkeys(describe(f) for f in fakes))[:2],
@@ -148,7 +169,7 @@ def _url_reasons(explanation, positive: bool, limit: int = 3) -> list[str]:
     return [f"{feature_phrase(e['feature'], e['value'])} ({e['feature']} = {e['value']:g}, {e['contribution']:+.2f})" for e in picks]
 
 
-def build_reasons(risk: float, threshold: float, *, explanation=None, text_signals=None, links=None, notes=()) -> list[str]:
+def build_reasons(risk: float, threshold: float, *, explanation=None, text_signals=None, links=None, not_scored=0, notes=()) -> list[str]:
     flagged = risk >= threshold
     reasons: list[str] = list(notes)  # rules come first: they name the brand or the site
     if text_signals is not None:
@@ -167,7 +188,9 @@ def build_reasons(risk: float, threshold: float, *, explanation=None, text_signa
             tail = f": {'; '.join(phrases)}" if phrases else ""
             reasons.append(f"Worst link scored {worst['p']:.2f} ({short}){tail}")
         else:
-            reasons.append(f"All {len(links)} link(s) scored below {threshold:.2f} (max {worst['p']:.2f})")
+            count = f"{len(links)} of {len(links) + not_scored} links" if not_scored else f"All {len(links)} link(s)"
+            tail = ". The rest were only checked for brand imitations" if not_scored else ""
+            reasons.append(f"{count} scored below {threshold:.2f} (max {worst['p']:.2f}){tail}")
     if not reasons:
         side = "above" if flagged else "below"
         reasons.append(f"Model risk {risk:.2f} is {side} the threshold {threshold:.2f}")

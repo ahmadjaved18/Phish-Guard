@@ -1,9 +1,13 @@
-"""SQLite storage: one file (var/phishguard.db), stdlib sqlite3, no migrations."""
+"""SQLite storage: one file (var/local.db, first copied from the demo var/phishguard.db), stdlib sqlite3, no migrations."""
+import logging
+import os
 import sqlite3
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 
 from . import config
+
+log = logging.getLogger("uvicorn.error")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -81,7 +85,39 @@ def get_conn():
         conn.close()
 
 
+def _copy_demo() -> None:
+    """First start: begin with the demo data. The copy is renamed at the end, so a half-made one is never used."""
+    part = config.DB_PATH.with_suffix(".part")
+    part.unlink(missing_ok=True)
+    with closing(sqlite3.connect(str(config.DEMO_DB))) as demo, closing(sqlite3.connect(str(part))) as copy:
+        demo.backup(copy)
+    os.replace(part, config.DB_PATH)
+    try:
+        _remove_scans_from_demo()
+    except sqlite3.Error:  # for example a read-only folder
+        log.exception("Your earlier scans are still in %s as well", config.DEMO_DB)
+
+
+def _remove_scans_from_demo() -> None:
+    """Earlier versions stored scans in the demo file. They are in the private copy now, so take them out of the shared one."""
+    with closing(sqlite3.connect(str(config.DEMO_DB))) as demo:
+        if not demo.execute("SELECT (SELECT count(*) FROM events WHERE demo = 0) + (SELECT count(*) FROM feedback)").fetchone()[0]:
+            return
+        with demo:
+            demo.execute("DELETE FROM events WHERE demo = 0")
+            demo.execute("DELETE FROM feedback")
+        erase_deleted(demo)
+
+
+def erase_deleted(conn: sqlite3.Connection) -> None:
+    """SQLite keeps deleted rows in the file until it is rebuilt."""
+    conn.execute("VACUUM")
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+
 def init_db() -> None:
+    if config.COPY_DEMO and config.DEMO_DB.exists() and not config.DB_PATH.exists():
+        _copy_demo()
     with get_conn() as conn:
         conn.executescript(SCHEMA)
         conn.executemany(
